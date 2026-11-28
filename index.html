@@ -132,6 +132,9 @@ linear-gradient(180deg,#0A0F26 0%,#05070F 55%,#080617 100%)}
 .dayline::before,.dayline::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
 .mgrp{display:flex;flex-direction:column;min-width:0;animation:min .26s cubic-bezier(.22,.9,.3,1)}
 .msg{display:flex;gap:9px;margin-top:10px}
+.msg:last-child{animation:min .32s ease both}
+.vmsg{transition:transform .15s ease}
+.vmsg:active{transform:scale(.96)}
 @keyframes min{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .msg.me{flex-direction:row-reverse}
 .av{width:34px;height:34px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;font-size:14px;border:1px solid var(--line);position:relative}
@@ -410,7 +413,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #micBtn{flex:none;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--dim);font-size:15px;display:flex;align-items:center;justify-content:center}
 #micBtn.rec{color:#FF5A7A;border-color:rgba(255,90,122,.6);animation:vpl 1s infinite}
 /* v7 社区 */
-.feedops{display:flex;gap:8px;padding:10px 14px 2px;align-items:center}
+.feedops{display:flex;gap:8px;padding:0 14px;align-items:center}
+.pcav{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(150deg,rgba(79,217,255,.25),rgba(167,139,250,.18));border:1px solid rgba(255,255,255,.2);font-size:15px;color:var(--dim)}
+.pcav img{width:100%;height:100%;object-fit:cover}
+.post{margin:10px 12px;padding:13px 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(160deg,rgba(30,40,58,.5),rgba(14,20,34,.42));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 12px rgba(0,0,0,.2)}
+.post .ptext{font-size:13.5px;line-height:1.8;color:var(--ink)}
+.post .pacts{display:flex;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
+.post .pacts button{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:9px;padding:6px 0;font-size:12px;color:var(--dim)}
+.post .pacts button.on{color:#FF8FAB;border-color:rgba(255,143,171,.4)}
+.qzcom{margin:10px 12px 2px;padding:11px 12px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(160deg,rgba(30,40,58,.45),rgba(14,20,34,.38));display:flex;gap:10px;align-items:flex-start}
+.qzcom .qcav{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.qzcom .qcav img{width:100%;height:100%;object-fit:cover}
+.qzcom textarea{flex:1;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:10px;color:var(--ink);padding:9px 10px;font-size:13px;min-height:40px;resize:none;font-family:inherit}
+.qzcom textarea:focus{outline:none;border-color:rgba(79,217,255,.5)}
+.qzrow{margin:4px 12px 2px;display:flex;justify-content:flex-end;gap:8px}
+.cmt{margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03);border-left:2px solid rgba(167,139,250,.5);font-size:12px;color:var(--dim);line-height:1.65}
+.cinput{display:flex;gap:7px;margin-top:9px}
+.cinput input{flex:1;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:9px;color:var(--ink);padding:7px 10px;font-size:12px}
+.cinput button{background:rgba(79,217,255,.14);border:1px solid rgba(79,217,255,.35);border-radius:9px;padding:6px 13px;font-size:12px;color:var(--ink)}
+.psub{font-size:10px;color:var(--faint);margin-top:2px}
+.psub a{color:var(--dim)}
 .post{margin:10px 14px;padding:12px 14px;border:1px solid var(--line2);border-left:2px solid var(--line);background:rgba(255,255,255,.02);position:relative}
 .post .phead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
 .post .phead b{font-size:13px;color:var(--ink)}
@@ -532,12 +554,13 @@ body.perf .cover{background:#0A0F1E}
 <section class="page" id="p-feed">
 <header class="chead">
 <button class="ibtn" id="feedDmBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16v11H8l-4 4z"/></svg></button>
-<div class="ctitle"><b>星海社区</b><span id="feedMeta">THEIR OWN WORLD</span></div>
+<div class="ctitle"><b>TA 们的空间</b><span id="feedMeta">THEIR OWN WORLD</span></div>
 <span style="width:30px"></span>
 </header>
 <div class="scroll">
-<div class="feedops"><input class="fi" id="feedTa" placeholder="发点什么…（他们能看到你）" style="flex:1"><button class="btn bpri" id="feedPostBtn">发帖</button></div>
-<div class="feedops" style="margin-top:8px"><button class="btn bgh" id="feedGenBtn" style="flex:1">✦ 让 TA 们发一条</button><button class="btn bgh" id="dmBtn" style="flex:1">🔓 他们的私聊</button></div>
+<div class="qzcom"><span class="qcav" id="myQcav"></span><textarea id="feedTa" placeholder="这一刻的想法…（TA 们能看到你）" rows="2"></textarea></div>
+<div class="qzrow"><button class="btn bgh" id="feedGenBtn">✦ 让 TA 们发一条</button><button class="btn bgh" id="dmBtn">🔓 TA 们的私聊</button><button class="btn bpri" id="feedPostBtn" style="padding:6px 18px">发表</button></div>
+
 <div id="feedList"></div>
 <div style="height:20px"></div>
 </div>
@@ -808,7 +831,7 @@ function renderInto(flow,c,doc){const meta=$(doc?"#wMeta":"#chatMeta");const n=c
 function scrollEnd(f){if(f)f.scrollTop=f.scrollHeight;}
 function nearEnd(f){return f.scrollHeight-f.scrollTop-f.clientHeight<150;}
 function newChat(){const c={id:"c"+Date.now(),title:"新的对话",name:null,msgs:[],tokens:0,updated:Date.now(),cfg:JSON.parse(JSON.stringify(S.defCfg)),soul:S.soul,aiName:S.aiName,aiAv:S.aiAv,bg:null,favor:{v:0,logs:[]}};S.chats.unshift(c);S.cur=c.id;saveCore();renderChat();renderHis();}
-function renderChat(){const c=chat();$("#chatAiName").textContent=(c&&c.kind==="group")?((c.title||"群聊")+" · "+groupMembers(c).length+" AI"):((c&&c.aiName)||S.aiName);renderInto($("#flow"),c,false);updateChips();try{renderFavChip();}catch(e){}}
+function renderChat(){const c=chat();$("#chatAiName").textContent=(c&&c.kind==="group")?((c.title||"群聊")+" · "+groupMembers(c).length+" AI"):((c&&c.aiName)||S.aiName);renderInto($("#flow"),c,false);try{bindMsgEls($("#flow"),c,false);}catch(e){}updateChips();try{renderFavChip();}catch(e){}}
 function updateChips(){$("#thinkChip").classList.toggle("on",S.think);$("#thinkChip").innerHTML="<b>✦ 思考"+(S.think?"":"关")+"</b>";$$("#lenSeg button").forEach(b=>b.classList.toggle("on",b.dataset.len===S.rlen));}
 function queueUserMsg(text,img){let c=chat();if(!c){newChat();c=chat();}c.msgs.push({role:"user",content:text,image:img?attachImg:null,t:Date.now()});replyQueued=true;$("#ta").value="";autoGrow();clearAttach();$("#txState").textContent="TX ▸ QUEUED";saveCore();renderChat();toast("✦ 已送达，他回完就看到");}
 async function replyTo(c){const a={role:"assistant",content:"",thinking:"",t:Date.now(),hidden:true};c.msgs.push(a);c.updated=Date.now();saveCore();renderChat();await streamInto(c,a,false,$("#flow"));if(replyQueued){replyQueued=false;const c2=chat();if(c2)await replyTo(c2);}}
@@ -1535,7 +1558,7 @@ function scheduleReply(){
   if(!c)return;
   _pendReply=c;
   setTyping(true);
-  var delay=1200+Math.random()*1500;
+  var delay=180+Math.random()*420;
   _replyTimer=setTimeout(function(){_replyTimer=null;commitReply();},delay);
 }
 async function commitReply(){
@@ -1641,7 +1664,7 @@ async function groupReplyTo(c){
   setTyping(true);
   for(var k=0;k<order.length;k++){
     var mem=order[k];
-    await sleep(150+Math.floor(r()*450));
+    await sleep(70+Math.floor(r()*200));
     if(k>0)setTyping(false);
     var a={role:"assistant",content:"",thinking:"",t:Date.now(),hidden:true,m:mem.ref};
     c.msgs.push(a);c.updated=Date.now();saveCore();renderChat();
@@ -1911,14 +1934,16 @@ function renderFeed(){
     var cs=p.comments.map(function(cm){return '<div class="cmt"><b>'+esc(cm.by==="me"?(S.nick||"我"):cm.by)+'</b><span>'+esc(cm.text)+'</span></div>';}).join("");
     return '<div class="post"><div class="phead"><span class="pcav">'+(av?'<img src="'+av+'">':"✦")+'</span><b>'+esc(p.byName)+'</b><i>'+feedWhen(p.t)+'</i></div>'
     +'<div class="ptext">'+esc(p.text)+'</div>'
-    +'<div class="pacts"><button data-like="'+idx+'" class="'+(liked?"on":"")+'">♥ '+(p.likes.length+(p.lk||0))+'</button><button data-cmt="'+idx+'">💬 '+p.comments.length+'</button></div>'
-    +'<div class="cmts" id="cbox'+idx+'" style="display:none">'+cs
+    +'<div class="pacts"><button data-like="'+idx+'" class="'+(liked?"on":"")+'">♥ '+(p.likes.length+(p.lk||0))+'</button><button data-cmt="'+idx+'">💬 '+p.comments.length+'</button><button data-fwd="'+idx+'">↗ 转发</button></div>'
+    +'<div class="cmts" id="cbox'+idx+'">'+cs
     +'<div class="cinput"><input id="cin'+idx+'" placeholder="说点什么…"><button data-csend="'+idx+'">发送</button></div></div></div>';
   }).join("");
   box.innerHTML=h||'<div class="empty" style="padding:40px 0;line-height:2">他们还没发过帖。<br>时间和随机数会带来第一条 ✦</div>';
   box.querySelectorAll("[data-like]").forEach(function(b){b.onclick=function(){var p=S.feed[+b.dataset.like];if(!p)return;var i2=p.likes.indexOf("me");if(i2>=0)p.likes.splice(i2,1);else p.likes.push("me");LS.s("feed",S.feed);renderFeed();};});
   box.querySelectorAll("[data-cmt]").forEach(function(b){b.onclick=function(){var el=document.getElementById("cbox"+b.dataset.cmt);if(el)el.style.display=el.style.display==="none"?"block":"none";};});
   box.querySelectorAll("[data-csend]").forEach(function(b){b.onclick=function(){var idx=+b.dataset.csend;var inp=document.getElementById("cin"+idx);var v=inp?inp.value.trim():"";if(!v)return;S.feed[idx].comments.push({by:"me",text:v.slice(0,80),t:Date.now()});LS.s("feed",S.feed);renderFeed();};});
+  box.querySelectorAll("[data-fwd]").forEach(function(b){b.onclick=function(){var p=S.feed[+b.dataset.fwd];if(!p)return;S.feed.unshift({id:"f"+Date.now(),by:"me",byName:(S.nick||"我"),text:"// 转发自 "+p.byName+"：\n"+p.text.slice(0,160),t:Date.now(),likes:[],lk:0,comments:[]});LS.s("feed",S.feed);renderFeed();toast("✦ 已转发到你的说说");};});
+  var mq=document.querySelector("#myQcav");if(mq)mq.innerHTML=S.userAv?'<img src="'+S.userAv+'">':"🌙";
   var pb=$("#feedPostBtn");
   if(pb)pb.onclick=function(){
     var ta=$("#feedTa");var v=ta?ta.value.trim():"";
