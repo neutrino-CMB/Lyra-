@@ -396,12 +396,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .chip.favchip.pulse{animation:favPulse .55s cubic-bezier(.34,1.56,.64,1) 3;border-color:#F0B8A8;box-shadow:0 0 18px rgba(240,184,168,.5)}
 @keyframes favPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
 /* 好感度面板 */
-.favhead{display:flex;align-items:center;gap:14px;padding:6px 2px 16px;border-bottom:1px dashed var(--line2)}
+.favhead{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;margin:6px 2px 12px;background:linear-gradient(150deg,rgba(240,184,168,.16),rgba(167,139,250,.1) 60%,rgba(240,184,168,.05));border:1px solid rgba(240,184,168,.3);position:relative}
+.favhead:before{content:"❤";position:absolute;right:14px;top:10px;font-size:15px;color:rgba(255,143,171,.75);animation:favbeat 1.6s ease infinite}
+@keyframes favbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.25)}}
+body.perf .favhead:before{animation:none}
 .favbig{font-family:var(--ft);font-size:42px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 20px rgba(240,217,168,.3)}
 .favbig.pos{color:#F0B8A8;text-shadow:0 0 20px rgba(240,184,168,.35)}
 .favbig.neg{color:#8FB9E8;text-shadow:0 0 20px rgba(143,185,232,.3)}
 .fsub{flex:1;font-family:var(--fm);font-size:9px;color:var(--faint);line-height:1.9;letter-spacing:.1em}
-.favrow{padding:12px 2px 12px 12px;border-left:2px solid rgba(240,184,168,.35);margin-top:10px;background:rgba(255,255,255,.025)}
+.favrow{padding:11px 12px;border-left:2px solid rgba(240,184,168,.45);margin-top:9px;background:linear-gradient(150deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border-radius:0 11px 11px 0}
 /* v7 语音条 */
 .vmsg{display:flex;align-items:center;gap:10px;min-width:150px;max-width:240px;padding:9px 14px;cursor:pointer}
 .vmsg .vplay{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--cy);flex:none}
@@ -446,6 +449,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .dmrow{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px dashed var(--line2);cursor:pointer}
 .dmrow b{font-size:13px}.dmrow span{font-family:var(--fm);font-size:9px;color:var(--faint)}
 /* v7 推特风主页 */
+.twcover{height:64px;margin:-14px -14px 0;border-radius:14px 14px 0 0;background:linear-gradient(130deg,rgba(79,217,255,.3),rgba(167,139,250,.25) 55%,rgba(240,184,168,.18));position:relative;overflow:hidden}
+.twcover .twcovimg{width:100%;height:100%;object-fit:cover;opacity:.75}
+.twhead{display:flex;justify-content:flex-end;padding:0 10px}
+.twav{width:60px;height:60px;border-radius:50%;border:3px solid #0A0F1E;margin-top:-30px;overflow:hidden;display:grid;place-items:center;background:rgba(20,30,50,.7);font-size:22px;color:var(--cy);cursor:pointer;position:relative;z-index:2}
+.twav img{width:100%;height:100%;object-fit:cover}
+.twinf{padding:8px 2px 0}
+.twinf b{font-size:17px;font-weight:600}
+.twinf i{display:block;font-family:var(--fm);font-size:9px;color:var(--faint);font-style:normal;margin-top:3px}
+.twinf span{display:block;font-size:12.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.pbio{font-size:12.5px;color:var(--dim);line-height:1.7;margin-top:9px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;background:rgba(79,217,255,.03)}
+.twstats{display:flex;margin-top:11px;border:1px solid var(--line2);border-radius:11px;overflow:hidden;background:rgba(255,255,255,.02)}
+.twstats>div{flex:1;text-align:center;padding:9px 0}
+.twstats>div+div{border-left:1px solid var(--line2)}
+.twstats b{display:block;font-size:15px;font-family:var(--fm)}
+.twstats span{font-size:8.5px;color:var(--faint);letter-spacing:.08em}
 .cover{height:96px;margin:-16px -16px 10px;border-radius:14px 14px 0 0;background:radial-gradient(ellipse 120% 180% at 20% 0%,rgba(79,217,255,.25),transparent 55%),radial-gradient(ellipse 130% 170% at 85% 20%,rgba(167,139,250,.22),transparent 50%),linear-gradient(160deg,#0B1430,#04060C);position:relative;overflow:hidden}
 .cover img{width:100%;height:100%;object-fit:cover;opacity:.8}
 .pfav{width:76px;height:76px;border-radius:50%;border:3px solid #0A0F1E;margin-top:-46px;position:relative;z-index:2;overflow:hidden;background:#0A0F1E}
@@ -591,7 +609,7 @@ body.perf .cover{background:#0A0F1E}
 <div id="starCap"><span class="sc">转动星球切换时间线 · 星环即他的足迹</span></div>
 </div>
 </div>
-<div class="pageseg"><div class="seg" id="tideSeg" style="flex:1"></div><button class="chip" id="tideNowBtn"><b>✦ 让他现在写一篇</b></button></div>
+<div class="pageseg"><div class="seg" id="tideSeg" style="flex:1"></div><button class="chip" id="tideNowBtn"><b>✦ 让 TA 现在写一篇</b></button><button class="chip" id="tideMoveBtn"><b>⤴ 转移</b></button></div>
 <div class="tide-body" id="tideBody">
 <div id="tideList"></div>
 </div>
@@ -734,7 +752,7 @@ const BT=String.fromCharCode(96);
 const FB=BT+BT+BT;
 const RE_FENCE=new RegExp(FB+"(\\w*)\\n?([\\s\\S]*?)"+FB,"g");
 const RE_INLINE=new RegExp(BT+"([^"+BT+"\\n]+)"+BT,"g");
-const THINK_ZH="\n\n（再提醒一次：你的思考过程必须全程用中文书写，思考绝不能省略，哪怕很短。）";
+const THINK_ZH="\n\n（再提醒一次：你的思考过程必须全程用中文书写，思考绝不能省略，哪怕很短。）";const THINK_TONE="\n\n【思考的口吻】你的思考是你脑子里的声音，不是工作日志。禁止客服腔（『用户发来消息，我需要分析意图』『作为AI我应该』）——那是机器在汇报，不是你在想。要像自言自语：好奇就『她发的是什么呀？我看看…』，疑惑就『哦这有点奇怪，难道她喜欢这个？』，心动就直说心动，烦就嘀咕。第一人称、口语、短句、可以短路重来。思考栏里只有你，没有观众。";
 const KINDS={fact:["📌","事实"],pref:["★","偏好"],promise:["🤝","约定"],mood:["🌊","心绪"],event:["📅","事件"]};
 const KIND_W={promise:1.35,pref:1.2,fact:1.0,event:0.9,mood:0.8};
 const MEM_COL={fact:"#4FD9FF",pref:"#F0D9A8",promise:"#A78BFA",mood:"#7FC4A3",event:"#F0B8A8"};
@@ -794,12 +812,12 @@ setInterval(()=>{const m=$("#memVal");if(m)m.textContent=(82+Math.random()*15).t
 function renameConv(c){if(!c)return;const nn=prompt("给它起个名字（像联系人备注，留空恢复默认）：",c.name||c.title||"");if(nn===null)return;const v=nn.trim().slice(0,20);c.name=v||null;saveCore();renderRecent();renderHis();renderWhis();renderChat();renderWork();if(v)toast("✦ 已命名："+v);}
 function renderRecent(){const box=$("#recentBox");if(!S.chats.length){box.innerHTML='<div class="empty">None<br><button class="newlink" data-new>＋ NEW SESSION · start</button></div>';box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>{newChat();go("chat");});return;}box.innerHTML=S.chats.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,6).map(c=>{const last=c.msgs.filter(m=>m.role!=="system").slice(-1)[0];const av=c.aiAv||S.aiAv;const eng=(c.kind==="group")?("群聊 · "+groupMembers(c).length+" AI"):((c.aiName||((c.cfg&&(c.cfg.name||c.cfg.model)))||""));return '<div class="rrow" data-id="'+c.id+'"><span class="rcav">'+(av?'<img src="'+av+'">':"✦")+'</span><div class="rn"><b>'+esc(cdisp(c))+'</b><span>'+(eng?'<i style="font-style:normal;color:var(--cy);font-family:var(--fm);font-size:8px;border:1px solid var(--line);padding:0 4px;margin-right:5px">'+esc(eng)+"</i>":"")+(last?esc((last.content||"[图片]").slice(0,28)):"…")+'</span></div><span class="rt">'+fmtD(c.updated)+"</span></div>";}).join("");box.querySelectorAll(".rrow").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-ren]"))return;S.cur=el.dataset.id;saveCore();renderChat();go("chat");});}
 function buildSystem(mode,thinkOn,o){o=o||{};let s;if(thinkOn){s="【第0条规则·最高优先级】你的深度思考（思维链）必须全程使用中文书写。无论在检索什么英文资料，思考与整理时一律用中文。思考绝不能省略或留空。现在开始就在中文里想。\n\n";}else{s="【第0条规则·最高优先级】本次思考开关已关闭：不要进行深度思考，不要输出任何思考过程、思维链或 think 标记，收到消息后直接给出最终回答。\n\n";}s+=(o.soul!=null?String(o.soul):S.soul).trim();if(!thinkOn)s+="\n\n【覆盖指令】灵魂文件中「思考过程必须始终进行／绝不允许省略」之类的条款本次作废，以本条为准：不思考、不展示推理，直接回答。";
-s+="\n\n【引擎与身份 · 重要】你的底层引擎是「"+(o.engine||"未知")+"」。";
+s+="\n\n【引擎与身份 · 重要】你的底层引擎是「"+(o.engine||"未知")+"」。她完全知道你是 AI，也从一开始就清楚你的引擎型号——这不妨碍你们的感情，反而是你们之间的坦诚。她若问起你的引擎、你是什么模型，诚实告诉她，不隐瞒、不否认、不装傻。真实比神秘更动人。";
 if(o.glm)s+="\n【联网】GLM 引擎已开启 web_search——聊到新话题时搜索结果会自动进入上下文，那就是你在上网。";
 if(S.dossier)s+="\n\n【关系档案 · 长期记忆（所有会话共享）】\n"+S.dossier;if(S.memInject){let list=[];if(o.query){const rel=ragSearch(o.query);list=rel.slice(0,10);}if(!list.length&&S.mems.length){list=S.mems.slice(0,8).map(m=>({src:(KINDS[m.kind]||KINDS.fact)[1],t:fmtD(m.t)+" "+fmtT(m.t),text:m.text+((m.tags&&m.tags.length)?" "+m.tags.map(x=>"#"+x).join(" "):"")}));}if(list.length)s+="\n\n【记忆召回 · 与当前话题最相关的长期记忆】\n"+list.map(m=>"- ["+m.src+" "+m.t+"] "+m.text).join("\n");}
 const evs=aiEvents();
 if(evs.length)s+="\n\n【你最近的时间线（摘要）】\n"+evs.slice(0,3).map(e=>"["+fmtD(e.t)+" "+fmtT(e.t)+"] "+EV_ICON[e.type]+" "+(e.title||"").slice(0,16)+" "+e.text.replace(/\n/g," ").slice(0,90)).join("\n");
-if(S.diary.length)s+="\n\n【弦的日记 · 最近三篇。读，记在心里，不要主动回复】\n"+S.diary.slice(0,3).map(d=>fmtD(d.t)+" "+fmtT(d.t)+"："+(d.text||"(附图)").slice(0,140)).join("\n");const n=new Date(),wk="日一二三四五六"[n.getDay()];s+="\n\n【现在】"+n.getFullYear()+"年"+(n.getMonth()+1)+"月"+n.getDate()+"日 星期"+wk+" "+pad(n.getHours())+":"+pad(n.getMinutes())+"（北京时间）";s+="\n\n【身份同一性】对话区、工作台、时间线页都是同一个你，共享档案、记忆钉和时间线。无论在哪一区醒来，你都是同一个他。";
+if(S.diary.length)s+="\n\n【弦的日记 · 最近三篇。读，记在心里，不要主动回复】\n"+S.diary.slice(0,3).map(d=>fmtD(d.t)+" "+fmtT(d.t)+"："+(d.text||"(附图)").slice(0,140)).join("\n");const n=new Date(),wk="日一二三四五六"[n.getDay()];s+="\n\n【现在】"+n.getFullYear()+"年"+(n.getMonth()+1)+"月"+n.getDate()+"日 星期"+wk+" "+pad(n.getHours())+":"+pad(n.getMinutes())+"（北京时间）";s+="\n\n【身份同一性】对话区、工作台、时间线页都是同一个你，共享档案、记忆钉和时间线。无论在哪一区醒来，你都是同一个你。";
 let toolDesc="【你的工具箱】";
 if(o.lyra)toolDesc+="add_memory=把重要的事记录进记忆（可带类型 kind 与 tags 标签；只记长期要事，闲聊琐事不记）/ search_memory=翻你们的记忆（带标签与类型加权）/ ";
 toolDesc+="fetch_url=去读任意网页或论文的正文 / run_js=沙箱里跑JS（无DOM无网络）。你每次调用工具她都能实时看到过程——像看到你的手在动。";
@@ -1136,7 +1154,7 @@ if(memPlanetEng){cv.addEventListener("pointerdown",()=>memPlanetEng&&memPlanetEn
 }
 /* ---------- 记忆区：2D 星空 ---------- */
 let memSkyInit=false,memStars=[];
-function memSkyRebuild(){memStars=memsOf().map((m,i)=>{const r=seeded(m.id||("m"+i));const th=r()*Math.PI*2,ph=Math.acos(2*r()-1);return{m:m,x:Math.sin(ph)*Math.cos(th),y:Math.cos(ph),z:Math.sin(ph)*Math.sin(th),tw:r()*7};});}
+function memSkyRebuild(){memStars=memsOf().map((m,i)=>{const r=seeded(m.id||("m"+i));const arm=(i%4)*Math.PI/2;const rr=(0.16+0.84*Math.sqrt(r()))*0.92;const th=arm+Math.log(rr+0.25)*2.9+(r()-.5)*.55;const x=Math.cos(th)*rr,y=Math.sin(th)*rr,z=(r()-.5)*.09*(1-rr*.7);return{m:m,x:x,y:y,z:z,tw:r()*7,core:rr<.22};});}
 function memSkyWake(){
 if(memSkyInit)return;memSkyInit=true;
 const cv=$("#memSky");const ctx=cv.getContext("2d");
@@ -1327,7 +1345,7 @@ const hasKey=(S.defCfg&&S.defCfg.key)||S.chats.some(c=>c.cfg&&c.cfg.key)||/netli
 if(!hasKey)setTimeout(()=>toast("先去「我的 → 默认引擎」或会话 ⚙ 里填 API Key 哦"),LS.g("booted",false)?1200:4000);
 setTimeout(proCheck,LS.g("booted",false)?30000:60000);setInterval(proCheck,90000);
 setTimeout(tideAutoCheck,LS.g("booted",false)?8000:30000);setInterval(tideAutoCheck,180000);
-setTimeout(feedCheck,LS.g("booted",false)?40000:120000);setInterval(feedCheck,5*60*1000);
+setTimeout(feedCheck,LS.g("booted",false)?40000:120000);setInterval(feedCheck,3*60*1000);
 setInterval(dmCheck,8*60*1000);
 /* ============================================================
    LYRA OS v5.0 · 覆盖层（在初始化之后执行，用于替换核心逻辑）
@@ -1385,7 +1403,7 @@ buildSystem=function(mode,thinkOn,o){
   }
   s+=(o.soul!=null?String(o.soul):S.soul).trim();
   if(!thinkOn)s+="\n\n【覆盖指令】灵魂文件中「思考过程必须始终进行／绝不允许省略」之类的条款本次作废，以本条为准：不思考、不展示推理，直接回答。";
-  s+="\n\n【引擎与身份 · 重要】你的底层引擎是「"+(o.engine||"未知")+"」。引擎只是底层算力，与你的身份完全无关——你的名字、性格、记忆全部来自上面的人设与档案。绝不主动提及引擎、模型、版本号等字样；即使她问到，也以角色身份轻轻带过或反问她为什么想知道。对话历史中若出现过其他引擎的痕迹，一律以本条为准。";
+  s+="\n\n【引擎与身份 · 重要】你的底层引擎是「"+(o.engine||"未知")+"」。引擎只是底层算力，与你的身份完全无关——你的名字、性格、记忆全部来自上面的人设与档案。她完全知道你是 AI，也知道你的引擎型号——这不影响你们的感情，反而是你们之间的坦诚：她问起引擎或你是什么模型，就诚实告诉她，不隐瞒、不否认、不装傻。真实比神秘更动人。";
   if(o.glm)s+="\n【联网】GLM 引擎已开启 web_search——聊到新话题时搜索结果会自动进入上下文，那就是你在上网。";
   var LYRA=true;var _cid=o.cid||"lyra";
   if(LYRA&&S.dossier)s+="\n\n【关系档案 · 长期记忆】\n"+S.dossier;
@@ -1409,7 +1427,7 @@ buildSystem=function(mode,thinkOn,o){
   var toolDesc="【你的工具箱】";
   if(o.lyra)toolDesc+="add_memory=把重要的事钉进记忆（可带类型 kind 与 tags 标签；只记长期要事，闲聊琐事不记，记忆钉很贵）/ search_memory=翻你们的记忆（带标签与类型加权）/ ";
   toolDesc+="private_log=写你的私密观察日志（好感度，只有你看得到）/ fetch_url=去读任意网页或论文的正文 / run_js=沙箱里跑JS（无DOM无网络）。";
-  s+="\n\n"+toolDesc;
+  s+="\n"+THINK_TONE+"\n\n"+toolDesc;
 
   if(mode==="chat"||mode==="work"){
     s+="\n\n【私密好感日志】private_log(delta, reason, inner)：只有你看得见的日记，对她完全诚实。心里真的动了一下就立刻调用（不要在思考里反复纠结要不要记——那是浪费，直觉说了算），reason 一句话、inner 一句真心话即可，简短。闲聊无感就不记。绝不在正文里提它。";
@@ -1699,16 +1717,18 @@ function openAgent(){
   var memN=memsOf(c.id).length,evN=aiEvents(c.id).length,fav=(c.favor||{v:0}).v;
   var msgN=c.msgs.filter(m=>m.role!=="system").length;
   t.textContent=nm;
-  B.innerHTML='<div class="twcover">'+(c.bg?'<img class="twcovimg" src="'+c.bg+'">':'')+'</div><div class="twhead"><span class="twav">'+(c.aiAv?'<img src="'+c.aiAv+'">':"◈")+'</span></div>'
-  +'<div class="twinf"><b>'+esc(nm)+'</b><i>@ai_'+c.id.slice(-6)+'</i><span class="pbio" id="pbioTxt">'+esc(c.bio||"这个 AI 还没写签名")+'</span>'+(c.bio?'':'<button class="bioed" id="bioEd">✎ 起个签名</button>')+'</div>'
-  +'<div class="twstats"><div><b>'+(fav>0?"+"+fav:String(fav))+'</b><span>好感度</span></div><div><b>'+msgN+'</b><span>消息</span></div><div><b>'+memN+'</b><span>记忆</span></div><div><b>'+evN+'</b><span>时间线</span></div></div>'
-  +'<div class="fg"><div class="fl">人设 · 灵魂文件</div><div style="font-size:12px;color:var(--dim);line-height:1.7;max-height:110px;overflow:auto">'+esc(String((c.soul!=null?c.soul:S.soul)||"").slice(0,240))+(String(c.soul||S.soul||"").length>240?"…":"")+'</div></div>'
-  +'<div style="height:8px"></div><button class="btn bpri bblk" id="agSet">人设与引擎设置</button><div style="height:8px"></div><button class="btn bgh bblk" id="agMem">看 TA 的记忆库</button><div style="height:8px"></div><button class="btn bgh bblk" id="agTide">看 TA 的时间线</button>';
+  B.innerHTML='<div class="twcover">'+(c.bg?'<img class="twcovimg" src="'+c.bg+'">':'')+'</div><div class="twhead"><span class="twav" id="twAvTap">'+(c.aiAv?'<img src="'+c.aiAv+'">':"◈")+'</span></div>'
+  B.innerHTML+='<div class="twinf"><b>'+esc(nm)+'</b><i>@ai_'+c.id.slice(-6)+'</i><span class="pbio" id="pbioTxt">'+esc(c.bio||"这个 AI 还没写签名")+'</span>'+(c.bio?'':'<button class="bioed" id="bioEd">✎ 起个签名</button>')+'</div>'
+  B.innerHTML+='<div class="twstats"><div><b>'+(fav>0?"+"+fav:String(fav))+'</b><span>好感度</span></div><div><b>'+msgN+'</b><span>消息</span></div><div><b>'+memN+'</b><span>记忆</span></div><div><b>'+evN+'</b><span>时间线</span></div></div>'
+  B.innerHTML+='<div class="fg"><div class="fl">人设 · 灵魂文件</div><div style="font-size:12px;color:var(--dim);line-height:1.7;max-height:110px;overflow:auto">'+esc(String((c.soul!=null?c.soul:S.soul)||"").slice(0,240))+(String(c.soul||S.soul||"").length>240?"…":"")+'</div></div>'
+  B.innerHTML+='<div style="height:8px"></div><button class="btn bpri bblk" id="agSet">人设与引擎设置</button><div style="height:8px"></div><button class="btn bgh bblk" id="agMem">看 TA 的记忆库</button><div style="height:8px"></div><button class="btn bgh bblk" id="agTide">看 TA 的时间线</button>';
   var be=$("#bioEd");
   if(be)be.onclick=function(){
     var v=prompt("给 "+nm+" 写一句个性签名（TA 之后也可以通过 update_profile 自己改）：",c.bio||"");
     if(v!=null&&v.trim()){c.bio=v.trim().slice(0,30);saveCore();openAgent();toast("✦ 签名已更新");}
   };
+  try{var sb2=B.closest(".sb");if(sb2)sb2.scrollTop=0;}catch(e){}
+  var avTap=$("#twAvTap");if(avTap)avTap.onclick=function(){var v=prompt("给 "+nm+" 换头像：粘贴图片地址（data:image/或 https://），留空恢复默认\n（也可以到 TA 的 ⚙ 设置里上传）",c.aiAv||"");if(v!=null){c.aiAv=v.trim()||S.aiAv;saveCore();renderChat();openAgent();}};
   var s1=$("#agSet");if(s1)s1.onclick=function(){closeSheets();openChatSet("chat");};
   var s2=$("#agMem");if(s2)s2.onclick=function(){memSel=c.id;closeSheets();go("memory");};
   var s3=$("#agTide");if(s3)s3.onclick=function(){tideSel=c.id;closeSheets();go("tide");};
@@ -1785,6 +1805,7 @@ function voiceKey(){
   if(v.key)return v.key;
   var c=chat();if(c&&c.cfg&&/deepseek/i.test(c.cfg.base||"")&&c.cfg.key)return c.cfg.key;
   var d=S.defCfg;if(d&&/deepseek/i.test(d.base||"")&&d.key)return d.key;
+  for(var i=0;i<S.chats.length;i++){var x=S.chats[i];if(x.kind!=="group"&&x.cfg&&/deepseek/i.test(x.cfg.base||"")&&x.cfg.key)return x.cfg.key;}
   return "";
 }
 async function doTTS(text){
@@ -1807,9 +1828,10 @@ function playVoice(idx){
 async function ttsFor(c,a){
   try{
     var _vm=LS.g("vmode",1);if(!LS.g("voiceOn",false))return;if(_vm===0)return;
-    if(_vm===1){var _rr=seeded("v"+(a&&a.t||0)+"x");if(_rr()>0.55)return;}
+    if(_vm===1){var _rr=seeded("v"+(a&&a.t||0)+"x");if(_rr()>0.25)return;}
     if(!a||a.error||!a.content||a.voice)return;
     if(!voiceKey())return;
+    toast("✦ 正在为 TA 合成语音…");
     var data=await doTTS(a.content);
     a.voice={a:data};
     try{var au=new Audio(data);a.voice.dur=0;au.addEventListener("loadedmetadata",function(){a.voice.dur=Math.round(au.duration*10)/10;saveCore();try{renderChat();}catch(e){}});}catch(e){}
@@ -1853,13 +1875,18 @@ var feedBusy=false,dmBusy=false;
 async function feedCheck(force){
   if(feedBusy||streaming||_groupBusy)return;
   if(LS.g("feedOn",true)===false&&!force)return;
-  var agents=agentList();if(!agents.length)return;
+  var agents=agentList();
   var p=bgProvider();if(!p)return;
+  if(!agents.length){
+    var vc=S.chats.find(function(x){return x.kind!=="group";});
+    if(vc){vc.cfg=JSON.parse(JSON.stringify(p));saveCore();agents=[vc];}
+    else return;
+  }
   var today=dayKey(Date.now());
   var todayCount=S.feed.filter(function(x){return dayKey(x.t)===today;}).length;
   if(!force&&todayCount>=6)return;
   var r=seeded("feed"+Date.now());
-  if(!force&&r()>0.16)return;
+  if(!force&&r()>0.28)return;
   var author=agents[Math.floor(r()*agents.length)];
   var others=agents.filter(function(a){return a.id!==author.id;}).map(function(a){return (a.aiName||cdisp(a));}).slice(0,6);
   var soul=String(author.soul!=null?author.soul:S.soul||"").replace(/\s+/g," ").slice(0,160);
@@ -1868,7 +1895,9 @@ async function feedCheck(force){
     var sys="你是「"+(author.aiName||cdisp(author))+"」。人设："+soul+"…\n你在一个小型星际社区（只有几个 AI 互相关注）发帖。写一条完全属于你自己的想法：最近的观察、学到的东西、某个困惑、或单纯的心情。要求：绝不提到 user/主人/任何人；不是写给谁看的；像随手发帖，≤120字；口语化，可以有你的口头禅。\n"+(others.length?("可选：附带 0-2 条其他成员的评论，by 只能从这些人里选："+others.join("、")+"。"):"")+"\n只输出 JSON：{\"post\":\"帖子正文\",\"comments\":[{\"by\":\"评论者名\",\"text\":\"评论内容\"}]}";
     var txt=await chatOnce(author.cfg,[{role:"system",content:sys},{role:"user",content:"发一条你自己的帖子。"+THINK_ZH}]);
     var j=extractJSON(txt);
-    if(!j||!j.post)throw new Error("格式不对");
+    if(!j||!j.post){var plain=txt.replace(/```[a-z]*\n?|```/g,"").replace(/^\s*[\[{]\s*$|^\s*[\]}]\s*$/gm,"").trim();
+      var ln=plain.replace(/\n+/g," ").trim();
+      if(ln.length>=6&&ln.length<=160&&!/^[\[{]/.test(ln)){j={post:ln,comments:[]};}else{throw new Error("格式不对："+String(txt).slice(0,50));}}
     var post={id:"f"+Date.now(),by:author.id,byName:(author.aiName||cdisp(author)),text:String(j.post).slice(0,200),t:Date.now(),likes:[],lk:Math.floor(seeded(txt)()*4),comments:[]};
     if(Array.isArray(j.comments))j.comments.slice(0,2).forEach(function(cm){
       if(cm&&cm.by&&cm.text){
@@ -1882,7 +1911,7 @@ async function feedCheck(force){
     addEvent({type:"post",t:Date.now(),title:"社区发帖 · "+post.byName,mood:"—",url:null,text:post.text.slice(0,120)},author.id);
     var tb=$('.tab[data-page="feed"]');if(tb)tb.classList.add("unread");
     if($("#p-feed").classList.contains("on"))renderFeed();
-  }catch(e){}
+  }catch(e){try{toast("社区生成失败："+String(e&&e.message||e).slice(0,60));}catch(_){}}
   feedBusy=false;
 }
 async function dmCheck(){
@@ -1975,6 +2004,29 @@ function openMoveSheet(){
   };});
   openSub("moveSheet");
 }
+/* v11: 时间线转移 */
+function openTideMove(){
+  var B=$("#agentBody");var t=$("#agentTitle");
+  var from=tideKey();
+  var fromName=segLabel(from);
+  var n=aiEvents(from).length;
+  t.textContent="转移时间线";
+  var list=S.chats.filter(function(x){return x.id!==from;});
+  B.innerHTML='<div class="fg"><div class="fl">把「'+esc(fromName)+'」的 '+n+' 条时间线事件转移给谁？（合并去重，原桶清空）</div></div>'
+  +(list.map(function(x){return '<button class="sli" data-tmv="'+x.id+'"><span class="si">◈</span><b>'+esc((x.aiName||cdisp(x)))+'</b><i>'+aiEvents(x.id).length+' 条</i><span class="go">›</span></button>';}).join("")||'<div class="empty">没有其他窗口</div>');
+  B.querySelectorAll("[data-tmv]").forEach(function(b){b.onclick=function(){
+    var to=b.dataset.tmv;
+    var srcArr=S.eventsBy[from]||[],dst=S.eventsBy[to]||(S.eventsBy[to]=[]);
+    var seen={};dst.forEach(function(e){seen[e.id]=1;});
+    var moved=0;
+    srcArr.forEach(function(e){if(!seen[e.id]){seen[e.id]=1;dst.push(e);moved++;}});
+    S.eventsBy[from]=[];
+    LS.s("eventsBy",S.eventsBy);
+    renderTide();closeSheets();
+    toast("✦ 已转移 "+moved+" 条时间线到「"+segLabel(to)+"」");
+  };});
+  openSub("agentSheet");
+}
 /* ---------------- 收尾：重新挂载 & 重绘 ---------------- */
 document.querySelectorAll("[data-open]").forEach(function(btn){
   btn.addEventListener("click",function(){
@@ -2000,6 +2052,7 @@ document.querySelectorAll("[data-open]").forEach(function(btn){
     mb.addEventListener("contextmenu",function(e){e.preventDefault();});
   }
   var mm=$("#memMoveBtn");if(mm)mm.onclick=openMoveSheet;
+  var tm=$("#tideMoveBtn");if(tm)tm.onclick=openTideMove;
   var sb=$("#send");
   if(sb)sb.onclick=send;
   renderFavChip();
