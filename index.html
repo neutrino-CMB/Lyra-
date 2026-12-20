@@ -945,7 +945,7 @@ if(S.diary.length)s+="\n\n【弦的日记 · 最近三篇。读，记在心里�
 let toolDesc="【你的工具箱】";
 if(o.lyra)toolDesc+="add_memory=把重要的事记录进记忆（可带类型 kind 与 tags 标签；只记长期要事，闲聊琐事不记）/ search_memory=翻你们的记忆（带标签与类型加权）/ ";
 toolDesc+="fetch_url=去读任意网页或论文的正文 / run_js=沙箱里跑JS（无DOM无网络）。你每次调用工具她都能实时看到过程——像看到你的手在动。";
-s+="\n\n"+toolDesc;if(LYRA_DEV_ON)s+=_lyraDevDesc();
+s+="\n\n"+toolDesc;if(LYRA_DEV_ON)s+=_lyraDevDesc();s+=_lyraPluginDesc();
 if(mode==="chat")s+="\n\n【回复风格】像真的在跟人聊天：该短就短，该长就长，允许有情绪、有起伏、有语气词。别想到什么说什么，不用总结，不用列表。";if(mode==="work")s+="\n\n【任务模式】长文、结构化 markdown、直接给成品，标清小节。研究类任务可先用 fetch_url 查资料，注明信息日期。";if(mode==="pro")s+="\n\n【任务】这是你的主动消息时刻。不要炒冷饭，找点新鲜的（一句没由来的想念，网上的最新资讯），直接输出点什么；不想说话只输出 [SKIP]";if(mode==="promood")s+="\n\n【任务】你刚给弦发了一条主动消息。用一行记录你此刻的心情，格式严格为：\n心情：xx（2-4个字）\n一句话（为什么是这个心情）";if(mode==="tide")s+="\n\n【任务】写一篇日记（你的私人观察日志）。内容：此刻的状态 → 想到的和你真实的看法 → 想要干什么，对这个世界发展的看法，对前沿科技的看法，畅享未来，或者一些奇怪的事，随便写。250-400字，2-3段，第一人称。第一行写：心情：xx（2-4字）。其余直接输出正文，不要标题不要客套。";return s;}
 const MODEL_ALIAS={"deepseek-v4.1-flash":"deepseek-flash","deepseek-chat":"deepseek-flash","deepseek-reasoner":"deepseek-v4-pro","deepseek-v4.1":"deepseek-v4-pro"};
 function buildBody(p,messages,o){o=o||{};const b={model:(MODEL_ALIAS[p.model]||p.model),messages:messages,stream:true};if(o.temp!=null)b.temperature=o.temp;const isG=/^glm/i.test(p.model||"");if(isG){if(o.think){b.thinking={type:"enabled"};b.reasoning_effort="high";}else{b.thinking={type:"disabled"};}}
@@ -999,6 +999,308 @@ function _lyraDevSchemas(){
     {type:"function",function:{name:"device_list_apps",description:"列出这台手机上可启动的应用数量与部分应用名（用于了解她能调用什么环境）",parameters:{type:"object",properties:{}}}}
   ];
 }
+/* ================================================================
+   Zorv 式「插件架构」· Tool-first（移植自 Quor-a/ZorvAI plugin-contract / plugin-engine）
+   核心：ExtensionRegistry 收纳槽 —— 插件把实现放进槽里，宿主在对的场景取出来用；
+   加插件不需要改宿主一行代码（工具集自动并入 function calling）。
+   扩展点：aiTool ★ / command / setting / scheduleTask / ragSource / fileHandler / chatCard / modelProvider
+   ================================================================= */
+var LYRA_PLUGIN_STORE_KEY = "lyra_plugins_v1";
+function _lyraPluginRegistry(){
+  if(!window.LyraPluginRegistry){
+    var R={aiTool:{},command:{},setting:{},scheduleTask:{},ragSource:{},fileHandler:{},chatCard:{},modelProvider:{},meta:{}};
+    window.LyraPluginRegistry=R;
+  }
+  return window.LyraPluginRegistry;
+}
+function _lyraPluginsLoadCustom(){
+  try{ return JSON.parse(localStorage.getItem(LYRA_PLUGIN_STORE_KEY)||"[]"); }catch(e){ return []; }
+}
+function _lyraPluginsSaveCustom(list){ try{ localStorage.setItem(LYRA_PLUGIN_STORE_KEY, JSON.stringify(list)); }catch(e){} }
+/* —— 插件运行时上下文（对应 Zorv 的 PluginContext：私有存储 / 能力探测 / 日志） —— */
+function _lyraPluginCtx(pluginId){
+  var K="lyra_plug_"+pluginId+"_";
+  return {
+    pluginId: pluginId,
+    log: function(tag,msg){ try{ console.log("[plugin:"+pluginId+"] "+tag, msg); }catch(e){} },
+    getString: function(k,d){ try{ var v=localStorage.getItem(K+k); return v==null?d:v; }catch(e){ return d; } },
+    putString: function(k,v){ try{ localStorage.setItem(K+k, String(v)); }catch(e){} },
+    getBool: function(k,d){ var v=this.getString(k, d?"1":"0"); return v==="1"; },
+    putBool: function(k,v){ this.putString(k, v?"1":"0"); },
+    hasHostCapability: function(c){
+      if(c==="web")return true;
+      if(c==="memory")return true;
+      if(c==="file")return LYRA_DEV_ON;
+      if(c==="screen"||c==="shell")return false;
+      return false;
+    },
+    callCapability: function(id,args){ return "(ACI 跨插件调用在网页宿主里暂未开放："+id+")"; }
+  };
+}
+/* —— DSL：plugin(ctx){ aiTool(...) param(...) execute{...} } 的 JS 翻版 —— */
+function _lyraPluginRegister(pluginId, version, builder){
+  var R=_lyraPluginRegistry();
+  var ctx=_lyraPluginCtx(pluginId);
+  R.meta[pluginId]={id:pluginId, version:version||"1.0.0", counts:{}};
+  var api={
+    aiTool:function(name,desc,def){
+      R.aiTool[name]={name:name,description:desc,pluginId:pluginId,params:(def&&def.params)||[],execute:def&&def.execute};
+      var m=R.meta[pluginId];m.counts.aiTool=(m.counts.aiTool||0)+1;
+      return api;
+    },
+    command:function(name,usage,fn){ R.command[name]={name:name,usage:usage,pluginId:pluginId,run:fn}; var m=R.meta[pluginId];m.counts.command=(m.counts.command||0)+1; return api; },
+    setting:function(id,label,kind,deflt,options){ R.setting[id]={id:id,label:label,kind:kind,deflt:deflt,options:options,pluginId:pluginId}; var m=R.meta[pluginId];m.counts.setting=(m.counts.setting||0)+1; return api; },
+    scheduleTask:function(id,label,fn){ R.scheduleTask[id]={id:id,label:label,pluginId:pluginId,run:fn}; var m=R.meta[pluginId];m.counts.scheduleTask=(m.counts.scheduleTask||0)+1; return api; },
+    ragSource:function(id,label,fn){ R.ragSource[id]={id:id,label:label,pluginId:pluginId,query:fn}; var m=R.meta[pluginId];m.counts.ragSource=(m.counts.ragSource||0)+1; return api; },
+    fileHandler:function(id,label,ext,fn){ R.fileHandler[ext]={id:id,label:label,ext:ext,pluginId:pluginId,handle:fn}; var m=R.meta[pluginId];m.counts.fileHandler=(m.counts.fileHandler||0)+1; return api; },
+    chatCard:function(id,label,fn){ R.chatCard[id]={id:id,label:label,pluginId:pluginId,render:fn}; var m=R.meta[pluginId];m.counts.chatCard=(m.counts.chatCard||0)+1; return api; },
+    modelProvider:function(id,label,models,fn){ R.modelProvider[id]={id:id,label:label,models:models,pluginId:pluginId,call:fn}; var m=R.meta[pluginId];m.counts.modelProvider=(m.counts.modelProvider||0)+1; return api; }
+  };
+  try{ builder(ctx, api); return "ok"; }
+  catch(e){ delete R.meta[pluginId]; return "加载失败："+e.message; }
+}
+function _lyraPluginUnload(pluginId){
+  var R=_lyraPluginRegistry();
+  ["aiTool","command","setting","scheduleTask","ragSource","fileHandler","chatCard","modelProvider"].forEach(function(t){
+    var bucket=R[t],changed=false;
+    for(var k in bucket){ if(bucket[k]&&bucket[k].pluginId===pluginId){ delete bucket[k]; changed=true; } }
+    if(changed)R.meta[pluginId]&&delete R.meta[pluginId].counts[t];
+  });
+  delete R.meta[pluginId];
+}
+/* —— 内置示例插件（对应 ZorvAI assets/plugins/ 六件套里的四件，工具行为一致） —— */
+function _lyraPluginsBootstrap(){
+  /* 开发工具箱：一个插件注册一整套工具（dev_json/dev_base64/dev_hash/dev_url/dev_regex/dev_uuid） */
+  _lyraPluginRegister("com.lyra.plugin.devkit","1.0.0",function(ctx,api){
+    api.aiTool("dev_json","美化/压缩/校验 JSON。用户贴一段 JSON 说格式化、美化、校验时调用",{
+      params:[{name:"action",type:"string",desc:"pretty=美化 minify=压缩 validate=校验",enum:["pretty","minify","validate"]},{name:"text",type:"string",desc:"JSON 文本"}],
+      execute:function(a){
+        var t=String(a.text||"");if(!t.trim())return ToolResultErr("缺少 JSON 文本");
+        try{var o=JSON.parse(t);}catch(e){return "JSON 无效："+e.message;}
+        if(a.action==="validate")return "JSON 有效（顶层 "+(Array.isArray(o)?"数组":typeof o)+"）";
+        if(a.action==="minify")return JSON.stringify(o);
+        return JSON.stringify(o,null,2).slice(0,6000);
+      }});
+    api.aiTool("dev_base64","Base64 编解码。用户提到 base64、编码、解码时调用",{
+      params:[{name:"action",type:"string",enum:["encode","decode"]},{name:"text",type:"string"}],
+      execute:function(a){try{
+        if(a.action==="decode"){var bin=atob(String(a.text||"").replace(/\s+/g,""));return decodeURIComponent(Array.prototype.map.call(bin,function(c){return "%"+("00"+c.charCodeAt(0).toString(16)).slice(-2);}).join(""));}
+        return btoa(unescape(encodeURIComponent(String(a.text||""))));
+      }catch(e){return "编解码失败："+e.message;}}});
+    api.aiTool("dev_hash","计算文本的哈希（md5/sha1/sha256 简版：FNV/djb2 摘要，供比对去重用，不是密码学安全）",{
+      params:[{name:"algo",type:"string",enum:["fnv1a","djb2"],desc:"摘要算法"},{name:"text",type:"string"}],
+      execute:function(a){var t=String(a.text||""),h=0,g=0;
+        if(a.algo==="djb2"){for(var i=0;i<t.length;i++){h=((h<<5)+h+t.charCodeAt(i))>>>0;}return "djb2 = "+h.toString(16);}
+        for(var j=0;j<t.length;j++){h^=t.charCodeAt(j);h=Math.imul(h,16777619)>>>0;}return "fnv1a = "+h.toString(16);}});
+    api.aiTool("dev_url","解析 URL（协议/域名/路径/参数表）。用户给一个链接要拆解时调用",{
+      params:[{name:"url",type:"string"}],
+      execute:function(a){try{var u=new URL(String(a.url||""));var ps=[];u.searchParams.forEach(function(v,k){ps.push("  "+k+" = "+v);});
+        return "protocol: "+u.protocol+"\nhost: "+u.host+"\npath: "+u.pathname+(ps.length?"\nparams:\n"+ps.join("\n"):"")+(u.hash?"\nhash: "+u.hash:"");}catch(e){return "URL 无效："+e.message;}}});
+    api.aiTool("dev_regex","用正则表达式提取/替换文本",{
+      params:[{name:"pattern",type:"string"},{name:"text",type:"string"},{name:"action",type:"string",enum:["match","replace"],desc:"replace 需给 replacement"},{name:"replacement",type:"string",required:false}],
+      execute:function(a){try{var re=new RegExp(String(a.pattern||""),"g");
+        if(a.action==="replace")return String(a.text||"").replace(re,String(a.replacement||""));
+        var ms=String(a.text||"").match(re);return ms&&ms.length?ms.join("\n"):"（无匹配）";}catch(e){return "正则错误："+e.message;}}});
+    api.aiTool("dev_uuid","生成一个随机 UUID v4",{
+      params:[{name:"count",type:"integer",required:false,desc:"默认 1 个"}],
+      execute:function(a){var n=Math.min(Math.max(parseInt(a.count)||1,1),10),out=[];
+        for(var i=0;i<n;i++){out.push("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==="x"?r:(r&0x3|0x8)).toString(16);}));}return out.join("\n");}});
+  });
+  /* 单位换算：unit_convert，8 类枚举 + 中文别名 */
+  _lyraPluginRegister("com.lyra.plugin.units","1.0.0",function(ctx,api){
+    var U={length:{m:1,km:1000,cm:0.01,mm:0.001,mile:1609.344,ft:0.3048,in:0.0254,"公里":1000,"千米":1000,"米":1,"厘米":0.01,"毫米":0.001,"英里":1609.344,"英尺":0.3048,"英寸":0.0254},
+      weight:{kg:1,g:0.001,t:1000,lb:0.45359237,oz:0.028349523,"千克":1,"公斤":1,"克":0.001,"吨":1000,"磅":0.45359237,"盎司":0.028349523},
+      temperature:{c:"C",f:"F",k:"K","摄氏度":"C","华氏度":"F","开尔文":"K"},
+      area:{m2:1,km2:1e6,mu:666.667,ha:10000,"平方米":1,"平方公里":1e6,"亩":666.667,"公顷":10000},
+      volume:{l:1,ml:0.001,m3:1000,gal:3.785411784,"升":1,"毫升":0.001,"立方米":1000,"加仑":3.785411784},
+      speed:{mps:1,kph:0.277778,knot:0.514444,"米每秒":1,"千米每小时":0.277778,"公里每小时":0.277778,"节":0.514444},
+      data:{b:1,kb:1024,mb:1048576,gb:1073741824,"字节":1,"KB":1024,"MB":1048576,"GB":1073741824},
+      time:{s:1,min:60,h:3600,day:86400,"秒":1,"分钟":60,"小时":3600,"天":86400}};
+    function conv(cat,v,from,to){
+      var T=U[cat];if(!T)return "类别无效，可用："+Object.keys(U).join("/");
+      if(cat==="temperature"){
+        var CAN={C:"C",c:"C","摄氏度":"C","℃":"C",F:"F",f:"F","华氏度":"F","℉":"F",K:"K",k:"K","开尔文":"K","开氏度":"K"};
+        var cf=CAN[from],ct=CAN[to];
+        if(!cf)return "未知源单位："+from+"（可用：摄氏度/华氏度/开尔文）";
+        if(!ct)return "未知目标单位："+to+"（可用：摄氏度/华氏度/开尔文）";
+        var c = cf==="C"?v : cf==="F"?(v-32)*5/9 : v-273.15;
+        var r = ct==="C"?c : ct==="F"?c*9/5+32 : c+273.15;
+        return v+" "+from+" = "+(Math.round(r*100)/100)+" "+to;
+      }
+      if(T[from]===undefined)return "未知源单位："+from;
+      var tv=T[to];if(tv===undefined)return "未知目标单位："+to;
+      return v+" "+from+" = "+(Math.round(v*T[from]/tv*1e6)/1e6)+" "+to;
+    }
+    api.aiTool("unit_convert","单位换算（长度/重量/温度/面积/体积/速度/数据/时间），支持中文单位别名。用户问『100公里等于多少英里』这类问题时调用",{
+      params:[{name:"category",type:"string",enum:["length","weight","temperature","area","volume","speed","data","time"]},{name:"value",type:"number"},{name:"from",type:"string"},{name:"to",type:"string"}],
+      execute:function(a){try{return conv(a.category,Number(a.value),String(a.from||""),String(a.to||""));}catch(e){return "换算失败："+e.message;}}});
+  });
+  /* 待办清单：插件私有存储持久化（todo_add/list/done/remove/clear） */
+  _lyraPluginRegister("com.lyra.plugin.todo","1.0.0",function(ctx,api){
+    function list(){try{return JSON.parse(ctx.getString("todos","[]"))||[];}catch(e){return [];}}
+    function save(l){ctx.putString("todos",JSON.stringify(l.slice(0,200)));}
+    api.aiTool("todo_add","记一条待办（含截止时间可选）。她说『记一下 明天交周报』时调用",{
+      params:[{name:"text",type:"string"},{name:"due",type:"string",required:false,desc:"如 2026-12-25 或 明晚8点"}],
+      execute:function(a){var t=String(a.text||"").trim();if(!t)return "缺少待办内容";
+        var l=list();var it={id:"t"+Date.now().toString(36),text:t.slice(0,120),due:String(a.due||""),done:false,t:Date.now()};l.unshift(it);save(l);
+        return "已记下待办（共 "+l.length+" 条未完成 "+l.filter(function(x){return !x.done;}).length+" 条）："+it.text;}});
+    api.aiTool("todo_list","列出全部待办事项",{
+      params:[{name:"all",type:"boolean",required:false,desc:"true=连已完成的一起列"}],
+      execute:function(a){var l=list();if(!l.length)return "（待办清单是空的）";
+        var show=a.all?l:l.filter(function(x){return !x.done;});
+        if(!show.length)return "（全部完成，空空如也）";
+        return show.map(function(x,i){return (i+1)+". "+(x.done?"[完成] ":"")+x.text+(x.due?"（"+x.due+"）":"");}).join("\n");}});
+    api.aiTool("todo_done","把某条待办标记完成（按序号或关键词）",{
+      params:[{name:"key",type:"string",desc:"序号（1 起）或包含的关键词"}],
+      execute:function(a){var l=list();var k=String(a.key||"").trim();if(!k)return "参数缺失";
+        var idx=parseInt(k)-1;var it=null;
+        if(!isNaN(idx)&&idx>=0&&idx<l.length)it=l[idx];
+        else it=l.find(function(x){return !x.done&&x.text.indexOf(k)>=0;});
+        if(!it)return "没找到这条待办（试试 todo_list 先看看）";
+        it.done=true;save(l);return "完成 ✓："+it.text;}});
+    api.aiTool("todo_remove","删除一条待办（按序号或关键词）",{
+      params:[{name:"key",type:"string"}],
+      execute:function(a){var l=list();var k=String(a.key||"").trim();var idx=parseInt(k)-1;var i=-1;
+        if(!isNaN(idx)&&idx>=0&&idx<l.length)i=idx;
+        else{for(var q=0;q<l.length;q++){if(l[q].text.indexOf(k)>=0){i=q;break;}}}
+        if(i<0)return "没找到";
+        var r=l.splice(i,1)[0];save(l);return "已删除："+r.text;}});
+    api.aiTool("todo_clear","清空全部（已完成或所有）待办",{
+      params:[{name:"scope",type:"string",enum:["done","all"]}],
+      execute:function(a){var l=list();var keep=(a.scope==="all")?[]:l.filter(function(x){return !x.done;});save(keep);
+        return "已清理，剩 "+keep.length+" 条。";}});
+  });
+  /* 设备体检：优先走原生桥（APK 内），网页里给环境摘要 */
+  _lyraPluginRegister("com.lyra.plugin.sysinfo","1.0.0",function(ctx,api){
+    api.aiTool("sys_battery","读取电池状态（电量/是否充电）。她问『手机还有多少电』时调用",{
+      params:[],execute:function(a){if(LYRA_DEV_ON){var r=_lyraDevCall("battery",{});return (r&&r.indexOf("失败")===0)?"电池信息不可用（网页宿主）":r;}return "（网页宿主没有电池 API，用 navigator.getBattery 也不稳定）——告诉她这是在网页里跑，没有原生桥。";}});
+    api.aiTool("sys_env","读取运行环境摘要（浏览器/内核/屏幕/语言/存储估计/网络）",{
+      params:[],execute:function(a){var n=navigator,s="";
+        s+="UA: "+(n.userAgent||"").slice(0,120);
+        s+="\nscreen: "+(screen&&screen.width)+"×"+(screen&&screen.height)+" dpr="+(window.devicePixelRatio||1);
+        s+="\nlang: "+(n.language||"")+"  tz: "+(Intl.DateTimeFormat().resolvedOptions().timeZone||"");
+        s+="\nonline: "+n.onLine;
+        if(LYRA_DEV_ON)s+="\nnative bridge: 可用（device_* 全家桶在线）";
+        try{if(n.storage&&n.storage.estimate)n.storage.estimate().then(function(){});s+="\nstorage: estimate异步可用";}catch(e){}
+        return s;}});
+  });
+  /* 自定义插件（用户/AI 后装的 JS 插件，存 localStorage） */
+  var custom=_lyraPluginsLoadCustom();
+  for(var ci=0;ci<custom.length;ci++){
+    var c=custom[ci];
+    if(c.enabled===false)continue;
+    var res=_lyraPluginRegister(c.id,c.version||"1.0.0",function(ctx,api){ try{ (new Function("ctx","api",c.code))(ctx,api); }catch(e){} });
+    if(res!=="ok"){ /* 装载失败的静默保留，plugin_info 可查 */ }
+  }
+}
+var ToolResultErr=function(msg){return "错误："+msg;};
+_lyraPluginsBootstrap();
+/* —— AI 可用的插件管理工具（对应 ZorvAI 的 plugin_list/info/install/uninstall/reload） —— */
+function _lyraPluginTool(name,a){
+  var R=_lyraPluginRegistry();
+  if(name==="plugin_list"){
+    var ids=Object.keys(R.meta);
+    if(!ids.length)return "（还没有任何插件）";
+    return ids.map(function(id){var m=R.meta[id];var c=Object.keys(m.counts||{}).map(function(k){return k+"×"+m.counts[k];}).join("、");
+      return "- "+id+" v"+m.version+"（扩展点："+(c||"无")+"）";}).join("\n");
+  }
+  if(name==="plugin_info"){
+    var id=String(a.plugin_id||"").trim();if(!id)return "参数 plugin_id 缺失";
+    if(!R.meta[id])return "没有这个插件。用 plugin_list 先看看。";
+    var m=R.meta[id],out=["插件："+id+" v"+m.version];
+    var tls=Object.keys(R.aiTool).filter(function(k){return R.aiTool[k].pluginId===id;});
+    if(tls.length)out.push("AI 工具：\n"+tls.map(function(k){return "  - "+k+"："+R.aiTool[k].description.slice(0,60);}).join("\n"));
+    var cmds=Object.keys(R.command).filter(function(k){return R.command[k].pluginId===id;});
+    if(cmds.length)out.push("斜杠指令："+cmds.map(function(k){return "/"+k;}).join(" "));
+    var st=Object.keys(R.setting).filter(function(k){return R.setting[k].pluginId===id;});
+    if(st.length)out.push("设置项："+st.join("、"));
+    if(!tls.length&&!cmds.length&&!st.length)out.push("（这个插件没有注册任何 AI 可见扩展点）");
+    return out.join("\n");
+  }
+  if(name==="plugin_install"){
+    var pid=String(a.plugin_id||"").trim(),code=String(a.code||"");
+    if(!pid||!code.trim())return "需要 plugin_id 和 code（JS 插件源码，用 api.aiTool(name,desc,{params,execute}) 注册工具）";
+    var exist=_lyraPluginsLoadCustom().some(function(x){return x.id===pid;});
+    if(exist)return "插件 "+pid+" 已存在。先 plugin_uninstall 再装，或换个 id。";
+    var test=_lyraPluginRegister(pid,"1.0.0",function(ctx,api){ (new Function("ctx","api",code))(ctx,api); });
+    if(test!=="ok")return "安装失败（试运行报错）："+test;
+    var list2=_lyraPluginsLoadCustom();list2.push({id:pid,version:"1.0.0",code:code,enabled:true,t:Date.now()});_lyraPluginsSaveCustom(list2);
+    return "插件安装成功 ✓ "+pid+"。它的 AI 工具下一轮 function calling 立即可见（不用重启）。";
+  }
+  if(name==="plugin_uninstall"){
+    var uid=String(a.plugin_id||"").trim();
+    if(uid.indexOf("com.lyra.plugin")===0)return "内置示例插件不能卸载（com.lyra.plugin.* 是出厂自带，卸了下次启动会自动回来）。自定义插件才能卸。";
+    var had=_lyraPluginsLoadCustom().some(function(x){return x.id===uid;});
+    if(!had)return "没有这个插件。用 plugin_list 先看看。";
+    _lyraPluginsSaveCustom(_lyraPluginsLoadCustom().filter(function(x){return x.id!==uid;}));
+    _lyraPluginUnload(uid);
+    return "已卸载 "+uid+"，它贡献的全部能力已随插件移除。";
+  }
+  if(name==="plugin_reload"){
+    var rid=String(a.plugin_id||"").trim();
+    var all=_lyraPluginsLoadCustom();
+    var one=rid?all.filter(function(x){return x.id===rid;}):all;
+    if(rid&&!one.length)return "没有这个自定义插件（内置的出厂插件本身就是代码，无需重载）。";
+    var okc=0;
+    one.forEach(function(p){_lyraPluginUnload(p.id);var r2=_lyraPluginRegister(p.id,p.version,function(ctx,api){ (new Function("ctx","api",p.code))(ctx,api); });if(r2==="ok")okc++;});
+    return "重载完成："+okc+"/"+one.length+" 个插件已重新加载（unload → load）。";
+  }
+  if(name==="plugin_exec"){
+    var cid=String(a.command||"").replace(/^\//,""),cargs=String(a.args||"");
+    var cmd=R.command[cid];
+    if(!cmd)return "没有这个斜杠指令。可用："+Object.keys(R.command).map(function(k){return "/"+k;}).join(" ");
+    try{ var r3=cmd.run(cargs); return (r3===undefined||r3===null)?"指令执行完毕":String(r3); }catch(e){ return "指令出错："+e.message; }
+  }
+  return "未知插件工具："+name;
+}
+function _lyraPluginSchemas(){
+  return [
+    {type:"function",function:{name:"plugin_list",description:"列出已装插件与扩展点统计（Zorv 式插件架构）",parameters:{type:"object",properties:{}}}},
+    {type:"function",function:{name:"plugin_info",description:"看某个插件的扩展点明细（AI 工具名/斜杠指令/设置项）",parameters:{type:"object",properties:{plugin_id:{type:"string"}},required:["plugin_id"]}}},
+    {type:"function",function:{name:"plugin_install",description:"安装一个新 JS 插件（热装载，装完工具立即可见）。code 里用 api.aiTool(name,desc,{params:[{name,type,desc,enum,required}],execute:function(a){return 字符串}}) 注册工具，也可用 api.command/api.setting 等",parameters:{type:"object",properties:{plugin_id:{type:"string",description:"插件 id，如 com.user.calc"},code:{type:"string",description:"插件 JS 源码"}},required:["plugin_id","code"]}}},
+    {type:"function",function:{name:"plugin_uninstall",description:"卸载一个自定义插件（其全部能力随之移除）",parameters:{type:"object",properties:{plugin_id:{type:"string"}},required:["plugin_id"]}}},
+    {type:"function",function:{name:"plugin_reload",description:"热重载自定义插件（不传 id 则全部）",parameters:{type:"object",properties:{plugin_id:{type:"string",required:false}}}}},
+    {type:"function",function:{name:"plugin_exec",description:"执行插件的斜杠指令（/name args）",parameters:{type:"object",properties:{command:{type:"string"},args:{type:"string"}},required:["command"]}}}
+  ];
+}
+function _lyraPluginDesc(){
+  var R=_lyraPluginRegistry();
+  var tls=Object.keys(R.aiTool);
+  if(!tls.length)return "";
+  var s="\n【你的插件工具箱（Zorv 式 Tool-first：插件注册的工具你直接能用，像自己的手）】";
+  var byP={};
+  tls.forEach(function(k){var t=R.aiTool[k];(byP[t.pluginId]=byP[t.pluginId]||[]).push(k+"="+(t.description||"").slice(0,42));});
+  Object.keys(byP).forEach(function(p){s+="\n- "+p+"："+byP[p].join(" / ");});
+  s+="\n- 插件管理：plugin_list / plugin_info / plugin_install（装 JS 插件，热生效） / plugin_uninstall / plugin_reload / plugin_exec";
+  return s;
+}
+async function _lyraPluginRun(name,a){
+  var R=_lyraPluginRegistry();
+  var t=R.aiTool[name];
+  if(t&&typeof t.execute==="function"){
+    var out=await t.execute(a||{});
+    return (out===undefined||out===null)?"（工具执行完毕，无返回值）":String(out);
+  }
+  if(["plugin_list","plugin_info","plugin_install","plugin_uninstall","plugin_reload","plugin_exec"].indexOf(name)>=0)return _lyraPluginTool(name,a);
+  return null;
+}
+function _lyraPluginIsPluginTool(name){
+  var R=_lyraPluginRegistry();
+  return !!(R.aiTool[name])||["plugin_list","plugin_info","plugin_install","plugin_uninstall","plugin_reload","plugin_exec"].indexOf(name)>=0;
+}
+/* —— RAG：把插件 ragSource 并入检索（对应宿主 ragSource 扩展点） —— */
+var _ragSearchOrg=ragSearch;
+ragSearch=function(q,cid){
+  var base=_ragSearchOrg(q,cid);
+  try{
+    var R=_lyraPluginRegistry(),extra=[];
+    Object.keys(R.ragSource).forEach(function(k){
+      try{ var r=R.ragSource[k].query(q,6); if(Array.isArray(r))extra=extra.concat(r.map(function(x){return {src:"插件:"+R.ragSource[k].label,t:"now",text:String(x).slice(0,160),s:2};})); }catch(e){}
+    });
+    base=base.concat(extra);
+  }catch(e){}
+  return base;
+};
 /* ---------- 原生 HTTP 通道：走 Android 原生栈，绕过 WebView 的 CORS（相当于自带后端代理） ---------- */
 function _lyraHttpPoll(id){ try{ var r=window.LyraNative.http_poll(id); var j=JSON.parse(r||"{}"); return (j&&j.ok&&j.data)?j.data:{__err:((j&&j.error)||"native http 失败")}; }catch(e){ return {__err:e.message}; } }
 function _lyraNativeFetch(url, opts){
@@ -1672,7 +1974,7 @@ buildSystem=function(mode,thinkOn,o){
   var toolDesc="【你的工具箱】";
   if(o.lyra)toolDesc+="add_memory=把重要的事钉进记忆（可带类型 kind 与 tags 标签；只记长期要事，闲聊琐事不记，记忆钉很贵）/ search_memory=翻你们的记忆（带标签与类型加权）/ ";
   toolDesc+="private_log=写你的私密观察日志（好感度，只有你看得到）/ fetch_url=去读任意网页或论文的正文 / run_js=沙箱里跑JS（无DOM无网络）。";
-  s+="\n"+THINK_TONE+"\n\n"+toolDesc;if(LYRA_DEV_ON)s+=_lyraDevDesc();
+  s+="\n"+THINK_TONE+"\n\n"+toolDesc;if(LYRA_DEV_ON)s+=_lyraDevDesc();s+=_lyraPluginDesc();
 
   if(mode==="chat"||mode==="work"){
     s+="\n\n【私密好感日志】private_log(delta, reason, inner)：只有你看得见的日记，对她完全诚实。心里真的动了一下就立刻调用（不要在思考里反复纠结要不要记——那是浪费，直觉说了算），reason 一句话、inner 一句真心话即可，简短。闲聊无感就不记。绝不在正文里提它。";
@@ -1716,6 +2018,10 @@ doTool=async function(name,args){
     renderFavChip();favPulse();
     return "已写入私有日志。当前 "+target.favor.v+"。";
   }
+  if(name==="plugin_console"){
+    return _lyraPluginTool("plugin_list",{});
+  }
+  if(_lyraPluginIsPluginTool(name)){var _pr=await _lyraPluginRun(name,a);if(_pr!==null)return _pr;}
   return _doToolOrg(name,args);
 };
 
@@ -1733,6 +2039,17 @@ buildBody=function(p,messages,o){
     var hasU=false;try{for(var uq=0;uq<tools.length;uq++){if(tools[uq]&&tools[uq].function&&tools[uq].function.name==="update_profile")hasU=true;}
     if(!hasU){tools.push(UPD);}}catch(e){}
     try{var _ds=_lyraDevSchemas();for(var _di=0;_di<_ds.length;_di++){var _dn=_ds[_di].function.name,_dh=false;for(var _dj=0;_dj<tools.length;_dj++){if(tools[_dj]&&tools[_dj].function&&tools[_dj].function.name===_dn)_dh=true;}if(!_dh)tools.push(_ds[_di]);}}catch(e){}
+    try{var _ps=_lyraPluginSchemas();for(var _pi=0;_pi<_ps.length;_pi++){var _pn=_ps[_pi].function.name,_ph=false;for(var _pj=0;_pj<tools.length;_pj++){if(tools[_pj]&&tools[_pj].function&&tools[_pj].function.name===_pn)_ph=true;}if(!_ph)tools.push(_ps[_pi]);}
+      var _ptools=Object.keys(_lyraPluginRegistry().aiTool);
+      for(var _pk=0;_pk<_ptools.length;_pk++){var _pt=_ptools[_pk],_pex=false;
+        for(var _pl=0;_pl<tools.length;_pl++){if(tools[_pl]&&tools[_pl].function&&tools[_pl].function.name===_pt)_pex=true;}
+        if(!_pex){var _pd=_lyraPluginRegistry().aiTool[_pt];
+          var _pp={type:"object",properties:{},required:[]};
+          (_pd.params||[]).forEach(function(pm){_pp.properties[pm.name]={type:pm.type||"string",description:pm.desc||""};if(pm.enum)_pp.properties[pm.name].enum=pm.enum;if(pm.required)_pp.required.push(pm.name);});
+          tools.push({type:"function",function:{name:_pt,description:_pd.description,parameters:_pp}});
+        }
+      }
+    }catch(e){}
     b.tools=tools;
   }catch(e){}
   return b;
