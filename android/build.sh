@@ -71,7 +71,7 @@ fi
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KS" --ks-pass "pass:${LYRA_KEYSTORE_PASS:-lyraos2026}" --key-pass "pass:${LYRA_KEYSTORE_PASS:-lyraos2026}" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-  --out "$OUT/LyraOS-6.3.apk" "$WORK/aligned.apk"
+  --out "$OUT/LyraOS-6.4.apk" "$WORK/aligned.apk"
 
-java -jar "$BT/lib/apksigner.jar" verify --verbose "$OUT/LyraOS-6.3.apk" | head -6
-echo "APK: $OUT/LyraOS-6.3.apk"
+java -jar "$BT/lib/apksigner.jar" verify --verbose "$OUT/LyraOS-6.4.apk" | head -6
+echo "APK: $OUT/LyraOS-6.4.apk"
