@@ -288,7 +288,7 @@ public class LyraBridge {
             Thread t = new Thread(() -> runHttp(job, method, url, headersJson, body), "lyra-http-" + id);
             t.setDaemon(true);
             t.start();
-            return ok("{true}");
+            return ok("true");
         } catch (Throwable t) {
             return err("http_start 失败: " + t.getMessage());
         }

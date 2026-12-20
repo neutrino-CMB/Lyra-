@@ -582,18 +582,15 @@ body.perf .cover{background:#0A0F1E}
   overflow:hidden;
 }
 body[data-bubmode="neon"] .bub{
-  border-width:1.5px !important;
-  border-color: var(--bubAiBd2, rgba(79,217,255,.7)) !important;
+  border-color: transparent !important;
   box-shadow:
-    0 0 0 1px var(--bubAiBd2, rgba(79,217,255,.7)),
-    0 0 14px var(--bubAiBd2, rgba(79,217,255,.5)),
+    inset 0 1px 0 rgba(255,255,255,.22),
     0 10px 26px rgba(0,0,0,.5) !important;
 }
 body[data-bubmode="neon"] .bub.me{
-  border-color: var(--bubMeBd2, rgba(240,217,168,.6)) !important;
+  border-color: transparent !important;
   box-shadow:
-    0 0 0 1px var(--bubMeBd2, rgba(240,217,168,.6)),
-    0 0 14px var(--bubMeBd2, rgba(240,217,168,.45)),
+    inset 0 1px 0 rgba(255,255,255,.22),
     0 10px 26px rgba(0,0,0,.5) !important;
 }
 .bub::before{
@@ -1482,7 +1479,7 @@ if(!S.dossier){const bkDos=D("dossier");if(bkDos)S.dossier=bkDos;}
 saveCore();saveMemsBy("lyra");LS.s("eventsBy",S.eventsBy);LS.s("diary",S.diary);
 toast("✦ 合并导入完成：对话 +"+addedChats+" · 记忆 +"+addedMems+" · 时间线 +"+addedEvs+(addedFav?(" · 好感度 +"+addedFav):"")+(addedWorks?(" · 工作 +"+addedWorks):"")+(addedDiary?(" · 手记 +"+addedDiary):""));
 setTimeout(()=>location.reload(),1200);}catch(e){toast("导入失败："+e.message);}};rd.readAsText(file);}
-const PRESETS=[["GLM 5.3 FlashX 直连","https://open.bigmodel.cn/api/paas/v4","glm-5.3-flashx"],["GLM 代理（自己的站）","https://你的代理地址/api","glm-5.3-flashx"],["DeepSeek V4.1 Flash","https://api.deepseek.com","deepseek-flash"],["DeepSeek V4 Pro","https://api.deepseek.com","deepseek-v4-pro"],["Kimi","https://api.moonshot.cn/v1","kimi-k2-0711-preview"],["星辰 Step（直连）","https://api.stepfun.com/v1","step-2-16k"]];
+const PRESETS=[["GLM 5.3 FlashX 直连","https://open.bigmodel.cn/api/paas/v4","glm-5.3-flashx"],["GLM 代理（自己的站）","https://你的代理地址/api","glm-5.3-flashx"],["DeepSeek V4.1 Flash","https://api.deepseek.com","deepseek-flash"],["DeepSeek V4 Pro","https://api.deepseek.com","deepseek-v4-pro"],["Kimi","https://api.moonshot.cn/v1","kimi-k2-0711-preview"],["星辰 Step（直连）","https://api-maas.teleai.com.cn/v1","xing4.1-preview"]];
 let csTarget="chat";
 function openChatSet(t){csTarget=t;openSub("chatSetSheet");renderChatSet();$("#csTitle").textContent=(t==="chat"?"对话":"工作台")+"设置 · 本会话专属";}
 function csObj(){return csTarget==="chat"?chat():work();}
