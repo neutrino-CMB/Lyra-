@@ -43,7 +43,7 @@ window.LyraNative.call('method', JSON.stringify(args))  // 返回 {"ok":true,"da
 ```bash
 # 需要 JDK 17+、Android SDK 的 platforms;android-34 与 build-tools;36.0.0
 export ANDROID_HOME=$HOME/Android/Sdk
-bash android/build.sh          # 产物：dist/LyraOS-6.1.apk
+bash android/build.sh          # 产物：dist/LyraOS-6.2.apk
 ```
 
 签名密钥默认在 `~/.lyra/lyra-release.keystore`，可用 `LYRA_KEYSTORE` / `LYRA_KEYSTORE_PASS` 覆盖。
@@ -63,3 +63,24 @@ bash android/build.sh          # 产物：dist/LyraOS-6.1.apk
 - 不用 Gradle：沙箱磁盘只有 1.1G，Gradle 发行包 + 缓存太占地方，aapt2/javac/d8 直连更省。
 - 页面用 `https://lyra.local/`（由 `shouldInterceptRequest` 从 assets 返回）而不是 `file://`，
   这样 localStorage 正常、也没有 file:// 的跨域限制。
+
+### v6.2（当前版本）
+
+- **记忆银河报「CDN 不可达」→ 已修**：`three.js`（0.147.0，8 个文件）已内置到仓库 `three/` 并打进
+  `assets/three/`，`build.sh` 第 1 步会自动拷贝。`galEnsureThree()` 改为 **本地优先**，失败再依次回退
+  jsdelivr → fastly → unpkg，四处都失败才报错。
+- **模型 API 直连（绕开 WebView 的 CORS）**：`LyraBridge` 新增原生 HTTP 通道
+  `http_start / http_poll / http_abort`（`HttpURLConnection` + 后台线程 + 分块缓冲），
+  网页侧的 `fetch` 对跨域 http(s) 请求自动改走 `LyraNative`，同源请求仍走浏览器 fetch。
+  这样 GLM / DeepSeek / Kimi / 星辰等任何 OpenAI 兼容端点都能在 APK 里直连，
+  **不需要额外后端**（`netlify/edge-functions/chat.ts` 只是网页部署时用的可选代理）。
+  响应对象兼容 `text() / json() / body.getReader()`，流式 SSE 照常解析。
+- **设备工具域扩到 10 个**：新增 `device_toast`（屏幕轻提示）与 `device_list_apps`（可启动应用数量与示例；
+  `AndroidManifest.xml` 加了 `<queries>` 让 Android 11+ 能看见应用列表）。
+- **新图标**：`res/drawable/ic_launcher.xml` 重画为「深空 + 倾斜轨道环 + 渐变行星 + 一点星」，
+  `ic_stat_lyra.xml` 同步改成月牙 + 星。矢量渐变（`aapt:attr`）。
+- **Liquid Glass 立体化**：`index.html` 末尾追加 `v6.2 · Liquid Glass` 覆盖样式——
+  `.bub` / `.msg.me .bub` 改为更不透明的深色玻璃渐变 + 多层 inset 高光 + 斜向反光，
+  `.card .sheet .mem-panel .gcard .seccard .daycard .narrcard .actcard .setlist .preset`、
+  `input/textarea/select/.fi/.fa`、`.btn/.tab/.ibtn/.chip`、`.tabbar` 统一加玻璃层与景深阴影。
+- 产物：`dist/LyraOS-6.2.apk`（versionCode 3 / versionName 6.2）。

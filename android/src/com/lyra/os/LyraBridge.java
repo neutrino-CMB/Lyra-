@@ -21,10 +21,16 @@ import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * Zorv 式「设备工具域」的安卓侧实现。
@@ -56,7 +62,12 @@ public class LyraBridge {
             if ("open_url".equals(m)) return openUrl(a);
             if ("save_file".equals(m)) return saveFile(a);
             if ("vibrate".equals(m)) return vibrate(a);
-            if ("toast".equals(m)) return ok("\"已显示提示\"");
+            if ("toast".equals(m)) return toastNow(a);
+            if ("http_start".equals(m)) return httpStart(a);
+            if ("http_poll".equals(m)) return httpPoll(a);
+            if ("http_abort".equals(m)) return httpAbort(a);
+            if ("haptic".equals(m)) return vibrate(a);
+            if ("list_apps".equals(m)) return listApps();
             return err("未知设备方法: " + m);
         } catch (Throwable t) {
             return err(String.valueOf(t.getMessage()));
@@ -248,6 +259,167 @@ public class LyraBridge {
                 }
         });
         return ok("\"已震动\"");
+    }
+
+    // ---------- v6.2 · 原生 HTTP 通道（绕过 WebView CORS，模型 API 直连的关键） ----------
+
+    private static final class HttpJob {
+        volatile int status = 0;
+        volatile boolean done = false;
+        volatile String error = null;
+        final StringBuffer buf = new StringBuffer();
+        volatile HttpURLConnection conn = null;
+        volatile boolean aborted = false;
+    }
+
+    private final ConcurrentHashMap<String, HttpJob> jobs = new ConcurrentHashMap<String, HttpJob>();
+
+    private String httpStart(JSONObject a) {
+        try {
+            final String id = a.optString("id", "");
+            if (id.isEmpty()) return err("id 不能为空");
+            final String method = a.optString("method", "GET").toUpperCase();
+            final String url = a.optString("url", "");
+            if (url.isEmpty()) return err("url 不能为空");
+            final String headersJson = a.optString("headers", "{}");
+            final String body = a.isNull("body") ? null : a.optString("body", null);
+            final HttpJob job = new HttpJob();
+            jobs.put(id, job);
+            Thread t = new Thread(() -> runHttp(job, method, url, headersJson, body), "lyra-http-" + id);
+            t.setDaemon(true);
+            t.start();
+            return ok("{true}");
+        } catch (Throwable t) {
+            return err("http_start 失败: " + t.getMessage());
+        }
+    }
+
+    private void runHttp(HttpJob job, String method, String url, String headersJson, String body) {
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(url);
+            c = (HttpURLConnection) u.openConnection();
+            job.conn = c;
+            c.setRequestMethod(method);
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(180000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("Accept-Charset", "utf-8");
+            try {
+                JSONObject h = new JSONObject(headersJson == null ? "{}" : headersJson);
+                java.util.Iterator<String> it = h.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    String v = h.optString(k, "");
+                    if (k == null || k.isEmpty()) continue;
+                    if ("content-length".equalsIgnoreCase(k)) continue;
+                    c.setRequestProperty(k, v);
+                }
+            } catch (Throwable ignored) { }
+            if (!"GET".equals(method) && !"HEAD".equals(method)) {
+                c.setDoOutput(true);
+                byte[] data = (body == null ? "" : body).getBytes(StandardCharsets.UTF_8);
+                if (c.getRequestProperty("Content-Type") == null) {
+                    c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                }
+                OutputStream os = c.getOutputStream();
+                os.write(data);
+                os.flush();
+                os.close();
+            }
+            int code = c.getResponseCode();
+            job.status = code;
+            InputStream in = null;
+            try {
+                in = (code >= 400) ? c.getErrorStream() : c.getInputStream();
+            } catch (Throwable e) {
+                in = c.getErrorStream();
+            }
+            if (in != null) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                char[] chunk = new char[2048];
+                int n;
+                while ((n = br.read(chunk)) > 0) {
+                    if (job.aborted) break;
+                    synchronized (job.buf) { job.buf.append(chunk, 0, n); }
+                }
+                br.close();
+            }
+        } catch (Throwable t) {
+            if (!job.aborted) job.error = String.valueOf(t.getMessage());
+        } finally {
+            job.done = true;
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private String httpPoll(JSONObject a) {
+        try {
+            String id = a.optString("id", "");
+            HttpJob job = jobs.get(id);
+            if (job == null) return err("会话不存在: " + id);
+            String chunk;
+            synchronized (job.buf) {
+                chunk = job.buf.toString();
+                job.buf.setLength(0);
+            }
+            JSONObject o = new JSONObject();
+            o.put("done", job.done);
+            o.put("status", job.status);
+            o.put("chunk", chunk);
+            if (job.error != null) o.put("error", job.error);
+            if (job.done) jobs.remove(id);
+            return ok(o.toString());
+        } catch (Throwable t) {
+            return err("http_poll 失败: " + t.getMessage());
+        }
+    }
+
+    private String httpAbort(JSONObject a) {
+        try {
+            String id = a.optString("id", "");
+            HttpJob job = jobs.remove(id);
+            if (job == null) return ok("\"already\"");
+            job.aborted = true;
+            job.done = true;
+            try { if (job.conn != null) job.conn.disconnect(); } catch (Throwable ignored) { }
+            return ok("\"aborted\"");
+        } catch (Throwable t) {
+            return err("http_abort 失败: " + t.getMessage());
+        }
+    }
+
+    // ---------- v6.2 · 额外环境工具 ----------
+
+    private String toastNow(JSONObject a) {
+        final String text = a.optString("text", "Lyra");
+        ui.post(() -> {
+                try { android.widget.Toast.makeText(ctx, text, android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+        });
+        return ok("\"已显示提示\"");
+    }
+
+    private String listApps() {
+        try {
+            // 仅返回系统能解析到的「可启动应用」数量与少量示例，不读隐私数据
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            java.util.List<android.content.pm.ResolveInfo> list = pm.queryIntentActivities(main, 0);
+            JSONObject o = new JSONObject();
+            o.put("count", list == null ? 0 : list.size());
+            org.json.JSONArray arr = new org.json.JSONArray();
+            if (list != null) {
+                int n = Math.min(list.size(), 30);
+                for (int i = 0; i < n; i++) {
+                    arr.put(list.get(i).loadLabel(pm).toString());
+                }
+            }
+            o.put("sample", arr);
+            return ok(o.toString());
+        } catch (Throwable t) {
+            return err("list_apps 失败: " + t.getMessage());
+        }
     }
 
     // ---------- 返回封装 ----------

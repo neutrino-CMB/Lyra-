@@ -557,6 +557,73 @@ body.perf .cover{background:#0A0F1E}
 .tstep .tsa{color:var(--faint);font-size:9px;margin-top:3px;word-break:break-all;opacity:.8}
 .tstep .tres{margin-top:4px;padding:5px 7px;background:rgba(79,217,255,.05);border:1px dashed var(--line2);color:#9FC7D8;font-size:9.5px;max-height:76px;overflow-y:auto;word-break:break-word}
 
+
+/* ================= v6.2 · Liquid Glass 立体化覆写 ================= */
+:root{
+  --lg-hi: rgba(255,255,255,.22);
+  --lg-hi2: rgba(255,255,255,.07);
+  --lg-lo: rgba(0,0,0,.42);
+  --lg-edge: rgba(160,200,255,.20);
+  --lg-surface: linear-gradient(160deg, rgba(30,44,74,.72) 0%, rgba(15,23,42,.82) 46%, rgba(9,14,28,.9) 100%);
+}
+/* 气泡：更立体、更不透明、带玻璃高光与内阴影 */
+.bub{
+  position:relative;
+  background: linear-gradient(165deg, rgba(38,54,86,.86) 0%, rgba(20,30,52,.9) 52%, rgba(12,19,36,.94) 100%) !important;
+  border:1px solid rgba(150,190,255,.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(0,0,0,.35),
+    inset 0 12px 26px rgba(120,170,255,.08),
+    0 10px 26px rgba(0,0,0,.5),
+    0 2px 6px rgba(0,0,0,.4) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-radius:18px !important;
+  overflow:hidden;
+}
+.bub::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(120deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.02) 32%, rgba(255,255,255,0) 55%);
+}
+.bub::after{
+  content:"";position:absolute;left:-40%;top:-120%;width:80%;height:260%;
+  background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.1) 48%, rgba(255,255,255,0) 100%);
+  transform:rotate(8deg);pointer-events:none;
+}
+.bub.me{
+  background: linear-gradient(160deg, rgba(70,120,200,.82) 0%, rgba(40,80,150,.88) 55%, rgba(28,54,104,.92) 100%) !important;
+  border-color: rgba(150,210,255,.34) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.4),
+    inset 0 -1px 0 rgba(0,0,0,.3),
+    0 10px 26px rgba(20,60,130,.55),
+    0 2px 6px rgba(0,0,0,.4) !important;
+}
+/* 卡片 / 面板 / 输入框等：统一玻璃层 */
+.card,.sheet,.mem-panel,.gcard,.seccard,.daycard,.narrcard,.actcard,.setlist,.preset{
+  background: var(--lg-surface) !important;
+  border:1px solid var(--lg-edge) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.5) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+input,textarea,select,.fi,.fa{
+  background: linear-gradient(180deg, rgba(10,16,30,.85), rgba(16,24,44,.9)) !important;
+  border:1px solid rgba(140,180,240,.2) !important;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06) !important;
+}
+.btn,.tab,.ibtn,.chip{
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 55%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.4) !important;
+}
+/* 顶栏 / 底部 tab 也带一点玻璃层 */
+.tabbar{
+  background: linear-gradient(180deg, rgba(18,28,50,.82), rgba(8,12,24,.92)) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 -1px 0 rgba(160,200,255,.12) inset, 0 -8px 24px rgba(0,0,0,.35) !important;
+}
 </style>
 </head>
 <body>
@@ -913,6 +980,8 @@ async function _lyraDev(name, a){
   if(name === "device_save_file") return _lyraDevCall("save_file", {name: a.name || "", content: a.content || ""});
   if(name === "device_open_url") return _lyraDevCall("open_url", {url: a.url || ""});
   if(name === "device_vibrate") return _lyraDevCall("vibrate", {ms: a.ms || 120});
+  if(name === "device_toast") return _lyraDevCall("toast", {text: a.text || ""});
+  if(name === "device_list_apps") return _lyraDevCall("list_apps", {});
   return "未知设备工具：" + name;
 }
 function _lyraDevSchemas(){
@@ -925,13 +994,88 @@ function _lyraDevSchemas(){
     {type:"function",function:{name:"device_clipboard",description:"读或写手机剪贴板",parameters:{type:"object",properties:{action:{type:"string",enum:["read","write"],description:"read=读，write=写"},text:{type:"string",description:"action=write 时要写入的文字"}},required:["action"]}}},
     {type:"function",function:{name:"device_save_file",description:"把文本存成文件到手机「下载」目录（Download/）",parameters:{type:"object",properties:{name:{type:"string",description:"文件名，如 note.md"},content:{type:"string",description:"文件内容"}},required:["content"]}}},
     {type:"function",function:{name:"device_open_url",description:"用系统浏览器打开一个 http/https 链接",parameters:{type:"object",properties:{url:{type:"string",description:"完整 URL"}},required:["url"]}}},
-    {type:"function",function:{name:"device_vibrate",description:"让手机震动一下（10~2000 毫秒）",parameters:{type:"object",properties:{ms:{type:"integer",description:"毫秒"}}}}}
+    {type:"function",function:{name:"device_vibrate",description:"让手机震动一下（10~2000 毫秒）",parameters:{type:"object",properties:{ms:{type:"integer",description:"毫秒"}}}}},
+    {type:"function",function:{name:"device_toast",description:"在屏幕上弹一条即时轻提示（Toast）",parameters:{type:"object",properties:{text:{type:"string",description:"提示文字"}},required:["text"]}}},
+    {type:"function",function:{name:"device_list_apps",description:"列出这台手机上可启动的应用数量与部分应用名（用于了解她能调用什么环境）",parameters:{type:"object",properties:{}}}}
   ];
 }
+/* ---------- 原生 HTTP 通道：走 Android 原生栈，绕过 WebView 的 CORS（相当于自带后端代理） ---------- */
+function _lyraHttpPoll(id){ try{ var r=window.LyraNative.http_poll(id); var j=JSON.parse(r||"{}"); return (j&&j.ok&&j.data)?j.data:{__err:((j&&j.error)||"native http 失败")}; }catch(e){ return {__err:e.message}; } }
+function _lyraNativeFetch(url, opts){
+  opts = opts || {};
+  var id = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var hdr = opts.headers || {};
+  var body = (opts.body == null) ? null : ((typeof opts.body === "string") ? opts.body : String(opts.body));
+  var method = (opts.method || "GET").toUpperCase();
+  var aborted = false;
+  if(opts.signal){ try{ opts.signal.addEventListener("abort", function(){ aborted = true; try{ window.LyraNative.http_abort(id); }catch(e){} }); }catch(e){} }
+  try{ window.LyraNative.http_start(id, method, url, JSON.stringify(hdr), body); }catch(e){ return Promise.reject(new Error("native http 启动失败：" + e.message)); }
+
+  var pending = "", done = false, status = 0, err = null;
+  function pull(){
+    if(done) return;
+    var r = _lyraHttpPoll(id);
+    if(r && r.__err){ err = err || r.__err; done = true; return; }
+    if(r.status) status = r.status;
+    if(r.chunk) pending += r.chunk;
+    if(r.error && r.error !== "aborted") err = err || r.error;
+    if(r.done || aborted) done = true;
+  }
+  function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+  async function ensureStatus(){
+    var spins = 0;
+    while(status <= 0 && !done && !err){ pull(); if(status <= 0 && !done) await sleep(20); if(++spins > 2000) break; }
+    if(err) throw new Error(err);
+    return status;
+  }
+  async function drain(){
+    while(!done){ pull(); if(!done && !pending) await sleep(20); }
+    if(err) throw new Error(err);
+    var out = pending; pending = ""; return out;
+  }
+  var resp = {
+    ok: false, status: 0, statusText: "",
+    async text(){ await ensureStatus(); var rest = await drain(); return (resp._buf||"") + rest; },
+    async json(){ var t = await resp.text(); try{ return JSON.parse(t); }catch(e){ return {}; } },
+    body: { getReader: function(){
+      return {
+        async read(){
+          await ensureStatus();
+          for(;;){
+            if(pending){ var v = pending; pending = ""; return {done: false, value: new TextEncoder().encode(v)}; }
+            if(done){ if(err) throw new Error(err); return {done: true, value: undefined}; }
+            pull();
+            if(!pending && !done) await sleep(20);
+          }
+        },
+        cancel(){ try{ window.LyraNative.http_abort(id); }catch(e){} return Promise.resolve(); }
+      };
+    } }
+  };
+  return (async function(){
+    await ensureStatus();
+    resp.status = status;
+    resp.ok = (status >= 200 && status < 300);
+    return resp;
+  })();
+}
+(function(){
+  if(!LYRA_DEV_ON || !window.fetch) return;
+  var _origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    try{
+      var u = (typeof input === "string") ? input : ((input && input.url) || "");
+      var abs = new URL(u, location.href).href;
+      var same = (abs.indexOf(location.origin) === 0);
+      if(/^https?:/i.test(abs) && !same) return _lyraNativeFetch(abs, init || {});
+    }catch(e){}
+    return _origFetch(input, init);
+  };
+})();
 function _lyraDevDesc(){
   if(!LYRA_DEV_ON) return "";
   var NL = String.fromCharCode(10);
-  return NL + NL + "【设备能力域 · Zorv 式】你不是只会说话的网页——你活在这台安卓设备里（LyraNative 设备桥已接通），能真的动手：device_info=设备型号与系统 / device_battery=电量与充电 / device_notify=发系统通知 / device_share=调起系统分享 / device_clipboard=读或写剪贴板 / device_save_file=把文本存到手机 Download/ / device_open_url=用系统浏览器开链接 / device_vibrate=震动。要动手就直接调用，不要先问「要不要我帮你」；结果会回到你手里，失败也会一并告诉你，可换方法重试。";
+  return NL + NL + "【设备能力域 · Zorv 式】你不是只会说话的网页——你活在这台安卓设备里（LyraNative 设备桥已接通），能真的动手：device_info=设备型号与系统 / device_battery=电量与充电 / device_notify=发系统通知 / device_share=调起系统分享 / device_clipboard=读或写剪贴板 / device_save_file=把文本存到手机 Download/ / device_open_url=用系统浏览器开链接 / device_vibrate=震动 / device_toast=屏幕轻提示 / device_list_apps=看看手机里装了什么应用。要动手就直接调用，不要先问「要不要我帮你」；结果会回到你手里，失败也会一并告诉你，可换方法重试。网络请求走原生通道（无 CORS 限制），模型 API 也能直连。要动手就直接调用，不要先问「要不要我帮你」；结果会回到你手里，失败也会一并告诉你，可换方法重试。";
 }
 
 function classifyErr(status,msg,p){const isProxy=!/bigmodel\.cn/i.test(p.base||"");if(status===401){if(isProxy)return new Error("401：网关拒绝。① Key 栏访问码与代理端 ACCESS_CODE 是否一致；② 改过环境变量要重新 Deploy；③ 上游 Key 是否欠费。");return new Error("401：引擎拒绝Key——检查完整性、空格、欠费。");}if(status===402)return new Error("402：上游余额不足。");if(status===404)return new Error("404：模型名或路径不对。请核对：模型代号是否与服务商一致（如 glm-4.5-flash / deepseek-chat），代理地址是否为完整 https://…/api。");if(status===429)return new Error("429：请求太频繁，稍等再试。");return new Error(msg||("HTTP "+status));}
@@ -1302,7 +1446,7 @@ function galPalHex(dom){if(GAL_PAL[dom]!=null)return GAL_PAL[dom];let h=0;for(le
 function galCssCol(dom){return"#"+galPalHex(dom).toString(16).padStart(6,"0");}
 const GV={inited:false,vis:false,raf:0,renderer:null,scene:null,camera:null,controls:null,composer:null,bgMats:[],memPts:null,memMat:null,memGeo:null,memData:[],lineObj:null,ray:null,meteors:[],meteorT:4,uScale:1,autoT:0,sel:-1};
 function galLoad(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=function(){rej(new Error("CDN 不可达"));};document.head.appendChild(s);});}
-async function galEnsureThree(){if(window.THREE&&THREE.UnrealBloomPass)return;const B="https://cdn.jsdelivr.net/npm/three@0.147.0/";await galLoad(B+"build/three.min.js");await galLoad(B+"examples/js/controls/OrbitControls.js");await galLoad(B+"examples/js/shaders/CopyShader.js");await galLoad(B+"examples/js/shaders/LuminosityHighPassShader.js");await galLoad(B+"examples/js/postprocessing/EffectComposer.js");await galLoad(B+"examples/js/postprocessing/RenderPass.js");await galLoad(B+"examples/js/postprocessing/ShaderPass.js");await galLoad(B+"examples/js/postprocessing/UnrealBloomPass.js");}
+async function galEnsureThree(){if(window.THREE&&THREE.UnrealBloomPass)return;const FILES=["build/three.min.js","examples/js/controls/OrbitControls.js","examples/js/shaders/CopyShader.js","examples/js/shaders/LuminosityHighPassShader.js","examples/js/postprocessing/EffectComposer.js","examples/js/postprocessing/RenderPass.js","examples/js/postprocessing/ShaderPass.js","examples/js/postprocessing/UnrealBloomPass.js"];const BASES=["local","https://cdn.jsdelivr.net/npm/three@0.147.0/","https://fastly.jsdelivr.net/npm/three@0.147.0/","https://unpkg.com/three@0.147.0/"];let lastErr=null;for(const base of BASES){try{for(const f of FILES){const name=f.split("/").pop();await galLoad(base==="local"?("three/"+name):(base+f));}if(window.THREE&&THREE.UnrealBloomPass)return;}catch(e){lastErr=e;}}throw new Error("Three.js 加载失败（本地内置与 CDN 都不可达）"+(lastErr?("："+lastErr.message):""));}
 const STAR_VS='attribute float aSize;attribute float aPhase;attribute float aAlpha;attribute float aBoost;attribute vec3 aColor;uniform float uTime;uniform float uScale;varying vec3 vC;varying float vA;void main(){vC=aColor;float br=.9+.1*sin(uTime*1.35+aPhase);vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*aBoost*br*uScale/max(-mv.z,.001);gl_Position=projectionMatrix*mv;}';
 const STAR_FS='varying vec3 vC;varying float vA;void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(d>1.)discard;float glow=exp(-d*3.1);float core=exp(-d*d*10.)*1.7;float a=(glow*.62+core)*vA;if(a<.012)discard;gl_FragColor=vec4(vC*(.75+core),a);}';
 function galData(){const ms=memsOf().slice().sort((a,b)=>a.t-b.t);if(!ms.length){return[{id:"core",name:"THE FIRST STAR",domain:"fact",importance:10,pinned:true,created:new Date().toISOString(),content:"这片银河还空着。\n当他第一次真正记住你的事，第一颗星会从这里亮起。"}];}

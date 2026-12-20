@@ -25,6 +25,12 @@ AAPT2="$BT/aapt2"
 echo "== 1/6 准备网页资产 =="
 mkdir -p "$HERE/assets"
 cp "$ROOT/index.html" "$HERE/assets/index.html"
+# 内置 three.js（记忆银河离线可用，不依赖 CDN）
+if [ -d "$ROOT/three" ]; then
+  mkdir -p "$HERE/assets/three"
+  cp "$ROOT/three/"*.js "$HERE/assets/three/"
+  echo "  已内置 three/: $(ls "$ROOT/three" | wc -l) 个文件"
+fi
 
 echo "== 2/6 编译资源 =="
 "$AAPT2" compile --dir "$HERE/res" -o "$WORK/res.zip"
@@ -65,7 +71,7 @@ fi
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KS" --ks-pass "pass:${LYRA_KEYSTORE_PASS:-lyraos2026}" --key-pass "pass:${LYRA_KEYSTORE_PASS:-lyraos2026}" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-  --out "$OUT/LyraOS-6.1.apk" "$WORK/aligned.apk"
+  --out "$OUT/LyraOS-6.2.apk" "$WORK/aligned.apk"
 
-java -jar "$BT/lib/apksigner.jar" verify --verbose "$OUT/LyraOS-6.1.apk" | head -6
-echo "APK: $OUT/LyraOS-6.1.apk"
+java -jar "$BT/lib/apksigner.jar" verify --verbose "$OUT/LyraOS-6.2.apk" | head -6
+echo "APK: $OUT/LyraOS-6.2.apk"
