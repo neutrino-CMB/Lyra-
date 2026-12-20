@@ -2,9 +2,11 @@ package com.lyra.os;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -19,7 +21,9 @@ public class MainActivity extends Activity {
 
     /** 用虚拟 https 源提供 assets，避免 file:// 的跨域限制，localStorage 也能正常用 */
     private static final String HOST = "lyra.local";
+    private static final int REQ_FILE = 1001;
     private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -40,7 +44,7 @@ public class MainActivity extends Activity {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
 
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new LyraChrome());
 
         web.setWebViewClient(new LyraClient());
 
@@ -74,6 +78,26 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE) {
+            Uri[] res = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    res = new Uri[n];
+                    for (int k = 0; k < n; k++) res[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    res = new Uri[]{data.getData()};
+                }
+            }
+            if (fileCallback != null) fileCallback.onReceiveValue(res);
+            fileCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
     protected void onDestroy() {
         if (web != null) {
             web.removeJavascriptInterface("LyraNative");
@@ -99,6 +123,33 @@ public class MainActivity extends Activity {
                 }
             }
             return null;
+        }
+    }
+
+    /**
+     * 没实现 onShowFileChooser 的话，网页里 <input type="file">（换头像 / 换背景 / 上传图片）
+     * 点了完全没反应——WebView 默认不会弹选择器。这里把选择器接上。
+     */
+    private class LyraChrome extends WebChromeClient {
+        @Override
+        public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(null);
+                fileCallback = null;
+            }
+            fileCallback = cb;
+            try {
+                Intent i = params.createIntent();
+                if (i == null) {
+                    fileCallback = null;
+                    return false;
+                }
+                startActivityForResult(Intent.createChooser(i, "选择文件"), REQ_FILE);
+                return true;
+            } catch (Throwable t) {
+                fileCallback = null;
+                return false;
+            }
         }
     }
 }

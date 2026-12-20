@@ -36,9 +36,9 @@ jobs:
       - name: Verify APK
         run: |
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
-          "$AAPT2" dump badging dist/LyraOS-1.0.apk | head -5
+          "$AAPT2" dump badging dist/LyraOS-6.1.apk | head -5
 
       - uses: actions/upload-artifact@v4
         with:
           name: LyraOS-apk
-          path: dist/LyraOS-1.0.apk
+          path: dist/LyraOS-6.1.apk

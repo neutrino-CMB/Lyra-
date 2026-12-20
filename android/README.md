@@ -8,7 +8,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `src/com/lyra/os/MainActivity.java` | WebView 壳：开 JS/DOM 存储、把 `https://lyra.local/*` 映射到 assets、挂 Bridge、处理返回键 |
+| `src/com/lyra/os/MainActivity.java` | WebView 壳：开 JS/DOM 存储、把 `https://lyra.local/*` 映射到 assets、挂 Bridge、处理返回键；实现 `onShowFileChooser`（换头像/换背景/上传图片的选图器） |
 | `src/com/lyra/os/LyraBridge.java` | 设备工具域：统一入口 `@JavascriptInterface call(method, argsJson)` |
 | `res/` | 应用名、通知小图标、桌面图标（全矢量，无二进制资源） |
 | `AndroidManifest.xml` | minSdk 26 / targetSdk 34，权限：INTERNET、POST_NOTIFICATIONS、VIBRATE… |
@@ -43,11 +43,18 @@ window.LyraNative.call('method', JSON.stringify(args))  // 返回 {"ok":true,"da
 ```bash
 # 需要 JDK 17+、Android SDK 的 platforms;android-34 与 build-tools;36.0.0
 export ANDROID_HOME=$HOME/Android/Sdk
-bash android/build.sh          # 产物：dist/LyraOS-1.0.apk
+bash android/build.sh          # 产物：dist/LyraOS-6.1.apk
 ```
 
 签名密钥默认在 `~/.lyra/lyra-release.keystore`，可用 `LYRA_KEYSTORE` / `LYRA_KEYSTORE_PASS` 覆盖。
 **不要把密钥提交进仓库。**
+
+### v6.1 修复
+
+- **换头像 / 换背景点了没反应**：WebView 的 `WebChromeClient` 默认没有实现 `onShowFileChooser`，
+  网页里 `<input type="file">`（v6.0 有 8 处：头像、背景、会话背景、群头像…）点了不会弹选择器。
+  现在 `LyraChrome.onShowFileChooser` 会拉起系统选图器并把结果回填给当前这次选择（`onActivityResult` + `ValueCallback<Uri[]>`）。
+- `index.html` 换成了用户手上的 **v6.0** 单文件基座，并重新接线设备工具域 + agent 循环保护。
 
 ### 踩过的坑
 
