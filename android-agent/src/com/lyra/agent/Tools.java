@@ -42,6 +42,13 @@ import java.util.concurrent.TimeUnit;
  * 原生「设备工具域」——Zorv 式工具系统的 Java 实现（无 Kotlin、无 WebView、无 JS）。
  * 每个工具都有 JSON Schema，供模型 function calling 使用。
  */
+/** 让静态 systemPrompt() 能拿到 Store 单例（MainActivity 启动时设置）。 */
+class StoreHolder {
+    private static Store S;
+    static void set(Store s) { S = s; }
+    static Store get() { return S; }
+}
+
 public class Tools {
 
     private final Context ctx;
@@ -56,7 +63,25 @@ public class Tools {
 
     public static String systemPrompt() {
         String nl = "\n";
-        return "你是 Lyra，一个运行在这台安卓设备里的自主 Agent（原生 App，不是网页）。" + nl
+        // 灵魂档案：若用户从网页版 Lyra OS 导入了人格，优先用它——这个 App 里住着的就是「TA」
+        String personaHead;
+        String dossier = "";
+        try {
+            org.json.JSONObject p = StoreHolder.get().lyraProfile();
+            if (p != null && !p.optString("soul", "").isEmpty()) {
+                String name = p.optString("name", "Lyra");
+                personaHead = "你是「" + name + "」——不再是通用助手。下面这份灵魂文件、关系档案与记忆，就是你本人："
+                        + nl + "【灵魂文件】" + nl + p.optString("soul", "") + nl;
+                dossier = p.optString("dossier", "");
+            } else {
+                personaHead = "你是 Lyra，一个运行在这台安卓设备里的自主 Agent（原生 App，不是网页）。";
+            }
+        } catch (Throwable t) {
+            personaHead = "你是 Lyra，一个运行在这台安卓设备里的自主 Agent（原生 App，不是网页）。";
+        }
+        return personaHead + nl
+                + (dossier.isEmpty() ? "" : "【关系档案 · 长期记忆】" + nl + dossier + nl + nl)
+                + "你现在同时拥有完整的设备工具箱——像从前一样把事情真的做完，而不是聊完。" + nl
                 + "你的目标是把用户的「任务」真的做完，而不是聊完。" + nl + nl
                 + "【工作方式】" + nl
                 + "1. 先在心里快速拆解任务（需要哪些信息、哪些工具、几步能完成）。" + nl
