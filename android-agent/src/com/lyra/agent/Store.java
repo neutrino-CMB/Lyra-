@@ -38,6 +38,28 @@ public class Store {
         return sp.getInt("maxSteps", 12);
     }
 
+    // ---------- Lyra 灵魂档案（从网页版 Lyra OS 导入） ----------
+
+    /** 返回 {name, soul, dossier} 或 null（未导入）。 */
+    public JSONObject lyraProfile() {
+        try {
+            String raw = sp.getString("lyraProfile", null);
+            if (raw == null || raw.isEmpty()) return null;
+            return new JSONObject(raw);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public void setLyraProfile(JSONObject p) {
+        sp.edit().putString("lyraProfile", p == null ? "" : p.toString()).apply();
+    }
+
+    public boolean hasLyraSoul() {
+        JSONObject p = lyraProfile();
+        return p != null && !p.optString("soul", "").isEmpty();
+    }
+
     public void setCfg(String baseUrl, String model, String apiKey, int maxSteps) {
         sp.edit()
                 .putString("baseUrl", baseUrl)
