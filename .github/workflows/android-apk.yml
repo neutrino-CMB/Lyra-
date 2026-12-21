@@ -42,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: LyraOS-apk
-          path: dist/LyraOS-6.2.apk
+          path: dist/LyraOS-*.apk
 
   build-agent-native:
     runs-on: ubuntu-latest
