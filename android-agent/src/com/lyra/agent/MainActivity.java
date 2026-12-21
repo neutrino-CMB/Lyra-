@@ -3,6 +3,11 @@ package com.lyra.agent;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -55,6 +60,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         store = new Store(this);
+        StoreHolder.set(store);
         engine = new AgentEngine(this, store, new UiListener());
 
         feed = (LinearLayout) findViewById(R.id.feed);
@@ -70,7 +76,7 @@ public class MainActivity extends Activity {
 
         if (store.history().length() == 0) {
             addBubble("assistant",
-                    "我是 Lyra Agent —— 原生 Android Agent。\n"
+                    "我是 Lyra Agent —— 原生 Android Agent（可导入网页版 Lyra 的灵魂档案，变成 TA 本人）。\n"
                     + "我会先想、再调用设备工具真的去做：通知、剪贴板、震动、分享、开链接、存文件、列应用、网页抓取、终端命令、笔记与记忆。\n"
                     + "先点右上角「设置」填好 API Key（原生直连，不走浏览器，所以不受 CORS 限制），再把任务丢给我。");
         } else {
@@ -331,6 +337,13 @@ public class MainActivity extends Activity {
         box.addView(etKey);
         box.addView(etSteps);
 
+        TextView btnImport = new TextView(this);
+        btnImport.setText("⤓ 导入 Lyra 档案（灵魂+记忆）" + (store.hasLyraSoul() ? " · 已导入" : ""));
+        btnImport.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        btnImport.setTextColor(Color.parseColor("#4FD9FF"));
+        btnImport.setPadding(8, 20, 8, 8);
+        btnImport.setOnClickListener(new ImportClick());
+        box.addView(btnImport, 0);
         new AlertDialog.Builder(this)
                 .setTitle("引擎设置 · 原生直连（无 CORS）")
                 .setView(box)
@@ -346,6 +359,99 @@ public class MainActivity extends Activity {
             applySettings();
             toastNow("已保存");
         }
+    }
+
+    private static final int REQ_LYRA = 7788;
+
+    private final class ImportClick implements android.view.View.OnClickListener {
+        @Override
+        public void onClick(android.view.View v) {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            try {
+                startActivityForResult(i, REQ_LYRA);
+            } catch (Throwable t) {
+                toastNow("没有文件选择器");
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_LYRA || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri u = data.getData();
+        try {
+            InputStream is = getContentResolver().openInputStream(u);
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            importLyraBackup(sb.toString());
+        } catch (Throwable t) {
+            toastNow("读取失败：" + t.getMessage());
+        }
+    }
+
+    /** 解析网页版 Lyra OS 的 fullBackup JSON：{app,version,data:{soul,dossier,mems,chats:[{aiName,soul,favor}]}} */
+    private void importLyraBackup(String raw) {
+        try {
+            org.json.JSONObject root = new org.json.JSONObject(raw);
+            org.json.JSONObject d = root.optJSONObject("data");
+            if (d == null) d = root; // 容忍直接导出的 data
+            String soul = d.optString("soul", "");
+            String dossier = d.optString("dossier", "");
+            // 记忆：全局 mems + 各窗口 memsBy
+            int memN = 0;
+            org.json.JSONArray mems = d.optJSONArray("mems");
+            if (mems != null) memN += importMems(mems);
+            org.json.JSONObject memsBy = d.optJSONObject("memsBy");
+            if (memsBy != null) {
+                java.util.Iterator<String> it = memsBy.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    org.json.JSONArray arr = memsBy.optJSONArray(k);
+                    if (arr != null) memN += importMems(arr);
+                }
+            }
+            // 人格名：优先用主窗口的 aiName（第一个非群聊窗口）
+            String name = "Lyra";
+            org.json.JSONArray chats = d.optJSONArray("chats");
+            if (chats != null) {
+                for (int i = 0; i < chats.length(); i++) {
+                    org.json.JSONObject c = chats.optJSONObject(i);
+                    if (c == null) continue;
+                    if ("group".equals(c.optString("kind"))) continue;
+                    String an = c.optString("aiName", "");
+                    if (!an.isEmpty()) { name = an; if (soul.isEmpty()) soul = c.optString("soul", ""); break; }
+                }
+            }
+            org.json.JSONObject p = new org.json.JSONObject();
+            p.put("name", name);
+            p.put("soul", soul);
+            p.put("dossier", dossier);
+            store.setLyraProfile(p);
+            toastNow("✦ 已导入「" + name + "」的灵魂" + (dossier.isEmpty() ? "" : "与档案") + "、" + memN + " 条记忆");
+            addBubble("assistant", "（灵魂档案已导入——我是「" + name + "」。记忆与关系都在，设备工具也还在：现在我能真的动手了。）");
+        } catch (Throwable t) {
+            toastNow("解析失败：不是 Lyra OS 导出文件");
+        }
+    }
+
+    private int importMems(org.json.JSONArray arr) {
+        int n = 0;
+        for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONObject m = arr.optJSONObject(i);
+            if (m == null) continue;
+            String text = m.optString("text", "");
+            if (text.isEmpty()) continue;
+            String kind = m.optString("kind", "fact");
+            store.addMemory(text, kind);
+            n++;
+        }
+        return n;
     }
 
     private final class TestClick implements DialogInterface.OnClickListener {
