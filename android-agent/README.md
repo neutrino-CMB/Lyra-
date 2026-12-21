@@ -46,6 +46,20 @@ WebView 壳只能"网页里假装有 agent"。这里把 Zorv 的 agent 架构落
 - 底部：输入框 + 「执行 / 停止」
 - 设置弹窗（原生 AlertDialog）：base URL / 模型名 / API Key / 最大步数 + 「测试连接」（直接发一次模型调用看是不是通的）
 
+## 灵魂导入（Lyra OS 网页版 → 这里）
+
+网页版 Lyra OS（`index.html`）「我的 → 备份导出」会生成一份 JSON 档案。在原生 App 里：
+「设置」→「⤓ 导入 Lyra 档案」→ 选那份 JSON。会导入：
+
+| 导入项 | 落到哪 |
+|---|---|
+| 灵魂文件（soul） | `Store.lyraProfile` → 注入 `Tools.systemPrompt()` 的人格段 |
+| 关系档案（dossier） | 同上，作为长期记忆段 |
+| 全部记忆（mems + 各窗口 memsBy） | 并入本 App 的 `memory_add` 记忆库（`memory_search` 可翻） |
+| 主窗口 aiName | 成为这个 Agent 的名字 |
+
+导入后，这个原生 Agent 就「是」那个 TA——设备工具箱照旧，但口吻、记忆、关系全是网页版的。
+
 ## 构建
 
 ```bash
