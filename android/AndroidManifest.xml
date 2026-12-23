@@ -38,5 +38,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-    </application>
+            <activity android:name=".BrowserWindow" android:exported="false" android:theme="@style/AppTheme"/>
+</application>
 </manifest>
