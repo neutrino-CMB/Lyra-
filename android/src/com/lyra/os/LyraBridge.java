@@ -68,6 +68,15 @@ public class LyraBridge {
             if ("http_abort".equals(m)) return httpAbort(a);
             if ("haptic".equals(m)) return vibrate(a);
             if ("list_apps".equals(m)) return listApps();
+            if ("term_exec".equals(m)) return err("term disabled by platform");
+            if ("note_write".equals(m)) return BridgeAgentExt.noteWrite(ctx,a);
+            if ("note_list".equals(m)) return BridgeAgentExt.noteList(ctx,a);
+            if ("note_read".equals(m)) return BridgeAgentExt.noteRead(ctx,a);
+            if ("note_delete".equals(m)) return BridgeAgentExt.noteDelete(ctx,a);
+            if ("browser_open".equals(m)) return BridgeAgentExt.browserOpen(ctx,a);
+            if ("browser_eval".equals(m)) return BridgeAgentExt.browserEval(a);
+            if ("browser_read".equals(m)) return BridgeAgentExt.browserRead(a);
+            if ("browser_close".equals(m)) return BridgeAgentExt.browserClose(a);
             return err("未知设备方法: " + m);
         } catch (Throwable t) {
             return err(String.valueOf(t.getMessage()));
