@@ -68,4 +68,22 @@ class BridgeAgentExt {
         BrowserWindow.close();
         return "browser closed";
     }
+
+    // 定时通知（Zorv ScheduleTaskTool 简化版：App 存活期间有效）
+    static String schedNotify(Context ctx, JSONObject a){
+        int sec=Math.max(5,Math.min(86400,a.optInt("delay",60)));
+        String title=a.optString("title","Lyra 提醒");
+        String body=a.optString("body","");
+        try{
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
+                try{
+                    android.app.NotificationManager nm=(android.app.NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if(android.os.Build.VERSION.SDK_INT>=26){nm.createNotificationChannel(new android.app.NotificationChannel("lyra_sched","定时提醒",android.app.NotificationManager.IMPORTANCE_HIGH));}
+                    android.app.Notification.Builder b=new android.app.Notification.Builder(ctx,"lyra_sched").setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true);
+                    nm.notify((int)(System.currentTimeMillis()/1000),b.build());
+                }catch(Throwable x){}
+            },sec*1000L);
+            return "定时已设："+sec+" 秒后提醒（App 需保持运行）";
+        }catch(Throwable x){return err("sched fail: "+x.getMessage());}
+    }
 }
