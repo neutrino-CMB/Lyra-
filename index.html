@@ -954,6 +954,98 @@ function work(){const c=S.works.find(x=>x.id===S.wcur)||null;return ensureCfg(c)
 function resolveProvider(c){if(c&&c.cfg&&c.cfg.base)return c.cfg;return S.defCfg;}
 function isVision(m){return /vision|glm-4\.5v|glm-4v|-vl/i.test(m||"");}
 function hexRgba(h,a){h=String(h||"").replace("#","");if(!/^[0-9a-fA-F]{6}$/.test(h))return null;const n=parseInt(h,16);return"rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";}
+var KB = {
+  list: function(){ return LS.g("kb", []); },
+  save: function(k){ LS.s("kb", k); },
+  add: function(title, text){
+    var docs = KB.list();
+    var chunks = [];
+    var t = String(text || "");
+    for (var i = 0; i < t.length; i += 420) chunks.push(t.slice(i, i + 420));
+    docs.push({id: Date.now(), title: title || ("文档" + (docs.length + 1)), chunks: chunks});
+    KB.save(docs);
+    return "已入库：" + (title || "文档") + "（" + chunks.length + " 片）";
+  },
+  bigram: function(t){
+    var m = {}, x = String(t || "").replace(/\s+/g, "");
+    for (var i = 0; i < x.length - 1; i++){ var g = x.slice(i, i + 2); m[g] = (m[g] || 0) + 1; }
+    return m;
+  },
+  search: function(query, topN){
+    var docs = KB.list(), out = [];
+    if (!docs.length) return "（知识库是空的——让我先 kb_add 存点资料）";
+    var qb = KB.bigram(query);
+    docs.forEach(function(d){
+      d.chunks.forEach(function(c, ci){
+        var cb = KB.bigram(c), sc = 0;
+        for (var g in qb){ if (cb[g]) sc += Math.min(qb[g], cb[g]); }
+        if (sc > 0) out.push({score: sc, doc: d.title, ci: ci, text: c});
+      });
+    });
+    out.sort(function(a, b){ return b.score - a.score; });
+    out = out.slice(0, topN || 3);
+    if (!out.length) return "知识库里没找到相关内容";
+    return out.map(function(o){ return "《" + o.doc + "》片段" + (o.ci + 1) + "：\n" + o.text.slice(0, 380); }).join("\n---\n");
+  },
+  remove: function(id){ var d = KB.list().filter(function(x){ return x.id !== id; }); KB.save(d); }
+};
+var SCHED = {
+  list: function(){ return LS.g("sched", []); },
+  save: function(v){ LS.s("sched", v); },
+  add: function(sec, title, body){
+    var now = Date.now();
+    SCHED.save(SCHED.list().concat([{at: now + sec * 1000, title: title, body: body}]));
+    try{ _lyraDevCall("sched_notify", {delay: sec, title: title, body: body}); }catch(e){}
+    try{ setTimeout(function(){ try{ notify(title, body); }catch(e){} }, sec * 1000); }catch(e){}
+    return "已定 " + sec + " 秒后提醒：" + title;
+  }
+};
+function notify(t, b){
+  try{
+    if("Notification" in window && Notification.permission === "granted"){
+      new Notification(t || "Lyra", {body: b || ""});
+    } else { toast("⏰ " + (t || "提醒") + " " + (b || "")); }
+  }catch(e){}
+}
+var QQ = {
+  cfg: function(){ return S.qq || (S.qq = {}); },
+  ws: null, hb: null, on: false,
+  start: function(){
+    var c = QQ.cfg();
+    if (!c.appid || !c.token){ toast("先填 AppID 和 Token"); return; }
+    try{ if (QQ.ws) QQ.ws.close(); }catch(e){}
+    fetch("https://api.sgroup.qq.com/gateway").then(function(r){ return r.json(); }).then(function(j){
+      if (!j.url){ toast("拿 gateway 失败：" + JSON.stringify(j).slice(0, 80)); return; }
+      QQ.ws = new WebSocket(j.url);
+      QQ.ws.onopen = function(){
+        QQ.ws.send(JSON.stringify({op: 2, d: {token: "QQBot " + c.appid + "." + c.token, intents: 1 | 256}}));
+        QQ.hb = setInterval(function(){ try{ QQ.ws.send(JSON.stringify({op: 1, d: null})); }catch(e){} }, 30000);
+        QQ.on = true; toast("✦ QQ bot 已连接"); QQ.ui();
+      };
+      QQ.ws.onmessage = function(ev){
+        var m = {}; try{ m = JSON.parse(ev.data); }catch(e){}
+        if (m.t === "C2C_MESSAGE_CREATE" || m.t === "GROUP_AT_MESSAGE_CREATE"){
+          var d = m.d || {};
+          var txt = String(d.content || "").replace(/<@!?\d+>/, "").trim();
+          if (!txt) return;
+          var cid = d.channel_id || (d.group_openid ? ("g:" + d.group_openid) : (d.author ? ("u:" + d.author.id) : null));
+          if (!cid) return;
+          QQ.reply(cid, txt, m.t);
+        }
+      };
+      QQ.ws.onclose = function(){ QQ.on = false; clearInterval(QQ.hb); toast("QQ bot 断开（会自动重连）"); setTimeout(function(){ try{ QQ.start(); }catch(e){} }, 5000); };
+      QQ.ws.onerror = function(){};
+    }).catch(function(e){ toast("QQ 连接失败：" + e.message); });
+  },
+  reply: function(cid, txt, ty){
+    var c = QQ.cfg();
+    var url = ty === "GROUP_AT_MESSAGE_CREATE" ? ("https://api.sgroup.qq.com/groups/" + cid.slice(2) + "/messages") : ("https://api.sgroup.qq.com/c2c/" + cid.slice(2) + "/messages");
+    fetch(url, {method: "POST", headers: {"Authorization": "QQBot " + c.appid + "." + c.token, "Content-Type": "application/json"},
+      body: JSON.stringify({content: "收到：" + txt.slice(0, 100), msg_type: 0})}).catch(function(){});
+  },
+  stop: function(){ try{ QQ.ws && QQ.ws.close(); }catch(e){} QQ.on = false; clearInterval(QQ.hb); toast("QQ bot 已停"); QQ.ui(); },
+  ui: function(){ var el = document.getElementById("apQqSt"); if (el) el.textContent = QQ.on ? "● 已连接" : "○ 未连接"; }
+};
 var AP_SOCIALS=[["GitHub","https://github.com"],["微信网页版","https://wx.qq.com"],["X","https://x.com"],["小红书","https://www.xiaohongshu.com"]];
 var AP_TOOLS=[["设备域","device_info device_battery device_notify device_toast device_vibrate device_share device_clipboard device_open_url device_save_file device_list_apps"],["网络域","web_fetch（原生抓取，无跨域）"],["笔记域","note_write note_list note_read note_delete"],["浏览器域","browser_open browser_eval browser_read browser_close"],["记忆域","add_memory search_memory"],["GitHub","gh_repos gh_file gh_commit"]];
 function apOpen(){try{var el=document.getElementById("apanel");if(!el)return;el.innerHTML=apHTML();el.classList.add("on");apBind();}catch(e){toast("面板异常:"+e.message);}}
@@ -967,6 +1059,9 @@ h+="</div><div id=apToolDesc class=apnote></div></div>";
 h+="<div class=apg><div class=apgt>笔记本</div><div class=aprow><button class=btn onclick=apNoteList()>列出笔记</button><input class=fi id=apNoteN placeholder=笔记名><button class=btn onclick=apNoteRead()>查看</button></div><div id=apNoteOut class=apnote></div></div>";
 h+="<div class=apg><div class=apgt>AI 浏览小窗</div><div class=aprow><input class=fi id=apUrl placeholder=https://…><button class=btn onclick=apBrOpen()>打开</button><button class=btn onclick=apBrRead()>读正文</button><button class=btn onclick=apBrClose()>关闭</button></div><div id=apBrOut class=apnote></div></div>";
 h+="<div class=apg><div class=apgt>GitHub 连接</div><div class=aprow><input class=fi id=apGhU placeholder=用户名 value="+(S.gh&&S.gh.user||"")+"><input class=fi id=apGhT type=password placeholder=token（repo 权限） value="+(S.gh&&S.gh.token||"")+"></div><div class=aprow><button class=btn onclick=apGhSave()>保存</button><button class=btn onclick=apGhTest()>测试</button></div><div id=apGhOut class=apnote>连上后 TA 有 gh_repos / gh_file / gh_commit 工具</div></div>";
+h+="<div class=apg><div class=apgt>知识库（喂文档/设定给 TA · 共 <span id=apKbN>"+KB.list().length+"</span> 篇）</div><input class=fi id=apKbT placeholder=标题 style=margin-bottom:6px><textarea class=fi id=apKbC rows=3 placeholder=粘贴资料/设定/文档… style=margin-bottom:6px></textarea><div class=aprow><button class=btn onclick=apKbAdd()>入库</button><input class=fi id=apKbQ placeholder=搜一下试试><button class=btn onclick=apKbS()>搜索</button></div><div id=apKbOut class=apnote></div></div>";
+h+="<div class=apg><div class=apgt>定时提醒</div><div class=aprow><input class=fi id=apSchN placeholder=多少秒后（5~86400）><input class=fi id=apSchT placeholder=提醒标题><button class=btn onclick=apSchGo()>设定</button></div><div class=apnote>APK 走系统通知（App 需保持运行）；网页走浏览器通知。</div></div>";
+h+="<div class=apg><div class=apgt>QQ 机器人 <span id=apQqSt>○ 未连接</span> · <span style=color:var(--faint)>q.qq.com 开放平台建机器人拿 AppID/Token</span></div><div class=aprow><input class=fi id=apQqId placeholder=AppID value="+(S.qq&&S.qq.appid||"")+"><input class=fi id=apQqTk type=password placeholder=Token value="+(S.qq&&S.qq.token||"")+"></div><div class=aprow><button class=btn onclick=apQqSave()>保存</button><button class=btn onclick=apQqStart()>连接</button><button class=btn onclick=apQqStop()>断开</button></div><div class=apnote>TA 会自动回 QQ 消息（@机器人 或 私聊）。消息先回显，后续可接 TA 本人。</div></div>";
 h+="<div class=apg><div class=apgt>社交平台（打开网页版，TA 可用 browser_eval 操作）</div><div class=apchips>";
 for(var j2=0;j2<AP_SOCIALS.length;j2++){h+="<span class=apchip onclick=apSocial("+j2+")>"+AP_SOCIALS[j2][0]+"</span>";}
 h+="</div><div class=apnote>微信/X/小红书没有个人发帖 API，走浏览器半自动：你登录一次，之后让 TA 帮你操作。</div></div>";
@@ -987,6 +1082,12 @@ function apSocial(i){var u=AP_SOCIALS[i][1];if(LYRA_DEV_ON){_lyraDevCall("browse
 function apPlugRender(){var el=document.getElementById("apPlugList");if(!el)return;var ps=S.plugins||[];el.innerHTML=ps.length?ps.map(function(p2,i2){return "<div class=aprow style=justify-content:space-between><span style=font-size:11.5px;color:var(--dim)>"+esc(p2.name)+"</span><button class=btn style=padding:3px 8px onclick=apPlugDel("+i2+")>删</button></div>";}).join(""):"（还没有插件）";}
 function apPlugNew(){var el=document.getElementById("apPlugList");if(!el)return;el.innerHTML="<div class=apg style=margin:6px 0><input class=fi id=apPN placeholder=插件名（英文，作工具名） style=margin-bottom:6px><input class=fi id=apPD placeholder=一句话说明（TA 靠它决定何时用） style=margin-bottom:6px><textarea class=fi id=apPJ rows=4 style=margin-bottom:6px placeholder=JS 函数体（参数 args，return 结果）>return JSON.stringify(args);</textarea><div class=aprow><button class=btn onclick=apPlugSave()>✓ 保存插件</button><button class=btn onclick=apPlugRender()>取消</button></div></div>";}
 function apPlugSave(){try{var n=document.getElementById("apPN").value.trim();if(!n){toast("插件名不能空");return;}var d=document.getElementById("apPD").value.trim()||n;var js=document.getElementById("apPJ").value;if(!js){toast("函数体不能空");return;}S.plugins=S.plugins||[];S.plugins.push({name:n,desc:d,js:js});LS.s("plugins",S.plugins);toast("✦ 插件 plugin_"+n+" 已装，TA 下轮对话可用");apPlugRender();}catch(e){toast("保存失败:"+e.message);}}
+function apKbAdd(){try{var t=document.getElementById("apKbT").value.trim();var c=document.getElementById("apKbC").value.trim();if(!c){toast("内容不能空");return;}var r=KB.add(t,c);toast("✦ "+r);var n=document.getElementById("apKbN");if(n)n.textContent=KB.list().length;document.getElementById("apKbC").value="";}catch(e){toast("失败:"+e.message);}}
+function apKbS(){var q=document.getElementById("apKbQ").value.trim();if(!q)return;var el=document.getElementById("apKbOut");if(el)el.textContent=KB.search(q,2);}
+function apSchGo(){var n=parseInt(document.getElementById("apSchN").value,10);if(!n){toast("填秒数");return;}var t=document.getElementById("apSchT").value.trim()||"提醒";toast("✦ "+SCHED.add(n,t,""));}
+function apQqSave(){S.qq=S.qq||{};S.qq.appid=document.getElementById("apQqId").value.trim();S.qq.token=document.getElementById("apQqTk").value.trim();LS.s("qq",S.qq);toast("✦ QQ 配置已存");}
+function apQqStart(){apQqSave();QQ.start();}
+function apQqStop(){QQ.stop();}
 function apPlugDel(i){S.plugins=S.plugins||[];S.plugins.splice(i,1);LS.s("plugins",S.plugins);apPlugRender();}
 function onThinkA(v){try{S.look.thinkA=+v;LS.s("look",S.look);applyBubVars();var o=document.getElementById("thinkAO");if(o)o.textContent=Math.round(v*100)+"%";}catch(e){}}
 function onFontPick(v){try{S.look.font=v;LS.s("look",S.look);applyBubVars();}catch(e){}}
@@ -1033,6 +1134,12 @@ tools.push(
 if(o.search&&isG&&p.search!==false)tools.unshift({type:"web_search",web_search:{enable:true}});b.tools=tools;return b;}
 function ragSearch(q,cid){q=(q||"").trim();if(!q)return[];const tags=[];q=q.replace(/#([^\s#]+)/g,(m,t)=>{tags.push(t);return" ";});let terms=q.split(/\s+/).filter(Boolean).concat(tags);terms=terms.filter((t,i)=>terms.indexOf(t)===i);if(!terms.length)return[];function scoreMem(m){let s=0;terms.forEach(w=>{if(m.tags&&m.tags.indexOf(w)>=0)s+=6;if(m.text.indexOf(w)>=0)s+=w.length*2;});s*=(KIND_W[m.kind]||1);s+=Math.max(0,14-Math.floor((Date.now()-m.t)/864e5))*0.1;return s;}const memHits=memsOf(cid).map(m=>({src:(KINDS[m.kind]||KINDS.fact)[1],t:fmtD(m.t)+" "+fmtT(m.t),text:m.text+((m.tags&&m.tags.length)?" "+m.tags.map(x=>"#"+x).join(" "):""),s:scoreMem(m)}));const evHits=aiEvents(cid).map(e=>({src:"记录",t:fmtD(e.t)+" "+fmtT(e.t),text:((e.title||"")+" "+e.text).slice(0,120),s:terms.reduce((s,x)=>s+(e.text.indexOf(x)>=0?x.length*2:0),0)*.55}));return memHits.concat(evHits).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,12);}
 async function doTool(name,args){let a={};try{a=JSON.parse(args||"{}");}catch(e){}
+if(name==="time_now"){var d=new Date();var w="日一二三四五六"[d.getDay()];return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" 周"+w+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+if(name==="calc"){try{var ex=String(a.expr||"").replace(/[^0-9+\-*/().% ]/g,"");if(!ex)return "参数缺失";var fn=new Function("return ("+ex+")");var v=fn();return String(v);}catch(e){return "算不了："+e.message;}}
+if(name==="kb_search"){return KB.search(String(a.query||""),Math.max(1,Math.min(6,a.top|0||3)));}
+if(name==="kb_add"){return KB.add(a.title||"",a.content||"");}
+if(name==="schedule_task"){var sec=Math.max(5,Math.min(86400,parseInt(a.delay||a.seconds||60,10)||60));return SCHED.add(sec,a.title||"提醒",a.body||"");}
+
 if(name==="gh_repos"){try{var r=await fetch("https://api.github.com/user/repos?per_page=20&sort=updated",{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j=await r.json();if(!j||!j.length)return "没有仓库或 token 无效："+JSON.stringify(j).slice(0,100);return j.map(function(x){return x.full_name+(x.fork?" (fork)":"")+" · "+(x.description||"").slice(0,30);}).join("\n");}catch(e){return "gh_repos 失败："+e.message;}}
 if(name==="gh_file"){try{var u2=String(a.path||"");var r2=await fetch("https://api.github.com/repos/"+u2,{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j2=await r2.json();if(j2.content)return atob(j2.content.replace(/\n/g,"")).slice(0,4000);return "读不到："+JSON.stringify(j2).slice(0,100);}catch(e){return "gh_file 失败："+e.message;}}
 if(name==="gh_commit"){try{var p3=String(a.path||"");if(!p3)return "参数缺失：owner/repo/contents/文件路径";var gt2={"Authorization":"token "+((S.gh&&S.gh.token)||""),"Content-Type":"application/json"};var old3=await (await fetch("https://api.github.com/repos/"+p3,{headers:gt2})).json();var body3={message:String(a.msg||"Lyra 提交"),content:btoa(unescape(encodeURIComponent(String(a.content||""))))};if(old3&&old3.sha)body3.sha=old3.sha;var r3=await fetch("https://api.github.com/repos/"+p3,{method:"PUT",headers:gt2,body:JSON.stringify(body3)});var j3=await r3.json();return j3.commit?("✦ 已提交："+j3.commit.html_url):("✗ "+JSON.stringify(j3).slice(0,150));}catch(e){return "gh_commit 失败："+e.message;}}
@@ -1090,7 +1197,13 @@ async function _lyraDev(name, a){
   return "未知设备工具：" + name;
 }
 function _lyraDevSchemas(){
-  if(!LYRA_DEV_ON) return [];
+  if(!LYRA_DEV_ON) return [
+    {type:"function",function:{name:"time_now",description:"现在的时间日期（周几/时:分）",parameters:{type:"object",properties:{}}}},
+    {type:"function",function:{name:"calc",description:"算术计算（支持 + - * / % 括号）",parameters:{type:"object",properties:{expr:{type:"string"}},required:["expr"]}}},
+    {type:"function",function:{name:"kb_search",description:"搜知识库（你喂给 TA 的文档/设定/资料）",parameters:{type:"object",properties:{query:{type:"string"},top:{type:"number"}},required:["query"]}}},
+    {type:"function",function:{name:"kb_add",description:"往知识库存资料",parameters:{type:"object",properties:{title:{type:"string"},content:{type:"string"}},required:["content"]}}},
+    {type:"function",function:{name:"schedule_task",description:"定时提醒（delay 秒后通知她）",parameters:{type:"object",properties:{delay:{type:"number"},title:{type:"string"},body:{type:"string"}},required:["delay"]}}}
+  ];
   return [
     {type:"function",function:{name:"web_fetch",description:"抓取任意 http(s) 网页/接口的正文（走原生网络，没有跨域限制——连星辰这种不让网页直连的 API 都能用它调）",parameters:{type:"object",properties:{url:{type:"string"},method:{type:"string"}},required:["url"]}}},
     {type:"function",function:{name:"note_write",description:"把一段文字写成笔记存进 App 私有目录（长期备忘）",parameters:{type:"object",properties:{name:{type:"string",description:"笔记名"},content:{type:"string"}},required:["name","content"]}}},
@@ -1110,6 +1223,11 @@ function _lyraDevSchemas(){
     {type:"function",function:{name:"device_open_url",description:"用系统浏览器打开一个 http/https 链接",parameters:{type:"object",properties:{url:{type:"string",description:"完整 URL"}},required:["url"]}}},
     {type:"function",function:{name:"device_vibrate",description:"让手机震动一下（10~2000 毫秒）",parameters:{type:"object",properties:{ms:{type:"integer",description:"毫秒"}}}}},
     {type:"function",function:{name:"device_toast",description:"在屏幕上弹一条即时轻提示（Toast）",parameters:{type:"object",properties:{text:{type:"string",description:"提示文字"}},required:["text"]}}},
+    {type:"function",function:{name:"time_now",description:"现在的时间日期（周几/时:分）",parameters:{type:"object",properties:{}}}},
+    {type:"function",function:{name:"calc",description:"算术计算",parameters:{type:"object",properties:{expr:{type:"string"}},required:["expr"]}}},
+    {type:"function",function:{name:"kb_search",description:"搜知识库（你喂给 TA 的文档/设定/资料）",parameters:{type:"object",properties:{query:{type:"string"},top:{type:"number"}},required:["query"]}}},
+    {type:"function",function:{name:"kb_add",description:"往知识库存资料",parameters:{type:"object",properties:{title:{type:"string"},content:{type:"string"}},required:["content"]}}},
+    {type:"function",function:{name:"schedule_task",description:"定时提醒（delay 秒后通知她）",parameters:{type:"object",properties:{delay:{type:"number"},title:{type:"string"},body:{type:"string"}},required:["delay"]}}},
     {type:"function",function:{name:"device_list_apps",description:"列出这台手机上可启动的应用数量与部分应用名（用于了解她能调用什么环境）",parameters:{type:"object",properties:{}}}}
   ];
 }
@@ -2155,7 +2273,8 @@ buildBody=function(p,messages,o){
     if(!has){tools.push(PLOG);}
     var hasU=false;try{for(var uq=0;uq<tools.length;uq++){if(tools[uq]&&tools[uq].function&&tools[uq].function.name==="update_profile")hasU=true;}
     if(!hasU){tools.push(UPD);}}catch(e){}
-    try{(S.plugins||[]).forEach(function(pg){tools.push({type:"function",function:{name:"plugin_"+pg.name,description:pg.desc||pg.name,parameters:{type:"object",properties:{}}}});});}catch(e){}try{var _ds=_lyraDevSchemas();for(var _di=0;_di<_ds.length;_di++){var _dn=_ds[_di].function.name,_dh=false;for(var _dj=0;_dj<tools.length;_dj++){if(tools[_dj]&&tools[_dj].function&&tools[_dj].function.name===_dn)_dh=true;}if(!_dh)tools.push(_ds[_di]);}}catch(e){}
+    try{tools.push({type:"function",function:{name:"gh_repos",description:"列出她的 GitHub 仓库",parameters:{type:"object",properties:{}}}});tools.push({type:"function",function:{name:"gh_file",description:"读 GitHub 仓库文件（path 写 owner/repo/contents/路径）",parameters:{type:"object",properties:{path:{type:"string"}},required:["path"]}}});tools.push({type:"function",function:{name:"gh_commit",description:"提交文件到她的仓库（path: owner/repo/contents/路径, msg, content）——重大改动前先告诉她",parameters:{type:"object",properties:{path:{type:"string"},msg:{type:"string"},content:{type:"string"}},required:["path","content"]}}});}catch(e){}
+try{(S.plugins||[]).forEach(function(pg){tools.push({type:"function",function:{name:"plugin_"+pg.name,description:pg.desc||pg.name,parameters:{type:"object",properties:{}}}});});}catch(e){}try{var _ds=_lyraDevSchemas();for(var _di=0;_di<_ds.length;_di++){var _dn=_ds[_di].function.name,_dh=false;for(var _dj=0;_dj<tools.length;_dj++){if(tools[_dj]&&tools[_dj].function&&tools[_dj].function.name===_dn)_dh=true;}if(!_dh)tools.push(_ds[_di]);}}catch(e){}
     try{var _ps=_lyraPluginSchemas();for(var _pi=0;_pi<_ps.length;_pi++){var _pn=_ps[_pi].function.name,_ph=false;for(var _pj=0;_pj<tools.length;_pj++){if(tools[_pj]&&tools[_pj].function&&tools[_pj].function.name===_pn)_ph=true;}if(!_ph)tools.push(_ps[_pi]);}
       var _ptools=Object.keys(_lyraPluginRegistry().aiTool);
       for(var _pk=0;_pk<_ptools.length;_pk++){var _pt=_ptools[_pk],_pex=false;
