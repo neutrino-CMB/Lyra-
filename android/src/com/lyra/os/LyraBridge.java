@@ -77,6 +77,7 @@ public class LyraBridge {
             if ("browser_eval".equals(m)) return BridgeAgentExt.browserEval(a);
             if ("browser_read".equals(m)) return BridgeAgentExt.browserRead(a);
             if ("browser_close".equals(m)) return BridgeAgentExt.browserClose(a);
+            if ("sched_notify".equals(m)) return BridgeAgentExt.schedNotify(ctx,a);
             return err("未知设备方法: " + m);
         } catch (Throwable t) {
             return err(String.valueOf(t.getMessage()));
