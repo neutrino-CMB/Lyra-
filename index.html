@@ -171,8 +171,9 @@ linear-gradient(180deg,#0A0F26 0%,#05070F 55%,#080617 100%)}
 #setSheet .btn:active,#apanel .btn:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
 #setSheet .fi,#apanel .fi,#chatSetSheet .fi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:inset 0 1px 4px rgba(0,0,0,.18)}
 #setSheet .sw{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#dosBtn,#tidyBtn,#memMoveBtn{display:none!important}
 /* ===== v16 液态水晶玻璃 ===== */
-#homeScroll{display:flex;flex-direction:column;min-height:100%}#homeScroll>*{flex:none}#homeScroll .hudclock{margin-top:auto;padding-bottom:18px}#homeScroll>*:last-child{margin-bottom:auto}
+#homeScroll{display:flex;flex-direction:column;min-height:100%}#homeScroll>*{flex:none}#homeScroll .hudclock{margin-top:14px;padding:18px 0 10px;text-align:center;align-items:center;justify-content:center}#homeScroll>*:last-child{margin-bottom:auto}.hudclock .t{font-size:56px!important;font-weight:200;letter-spacing:.06em;text-shadow:0 0 26px rgba(139,233,253,.35),0 2px 18px rgba(0,0,0,.5)}.hudclock .t small{font-size:22px}.hudclock .meta{text-align:center;line-height:1.9}
 :root{--gA:#2B2D42;--gB:#8D99AE;--gC:#EDF2F4;--glassHi:rgba(237,242,244,.2)}
 body::after{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;
 background:radial-gradient(circle at 18% 28%,rgba(139,233,253,.085),transparent 40%),
@@ -211,11 +212,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 #galBtn::after{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 66% 68%,rgba(0,0,0,.5),transparent 38%),radial-gradient(circle at 28% 60%,rgba(0,0,0,.36),transparent 24%),radial-gradient(circle at 56% 28%,rgba(0,0,0,.3),transparent 20%),radial-gradient(circle at 40% 78%,rgba(0,0,0,.32),transparent 22%),linear-gradient(115deg,transparent 42%,rgba(10,14,28,.5) 80%)}
 #galBtn:active{transform:scale(.94)}
 @keyframes moonFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-.memsky-wrap:after{content:"✦ 点击月球 · 进入银河";position:absolute;left:50%;transform:translateX(-50%);bottom:12px;font-size:10px;letter-spacing:.18em;color:var(--faint);font-family:var(--fm);white-space:nowrap}
+.memsky-wrap:after{content:"✦ 3D 宇宙 · 太阳=时间线 · 月球=记忆";position:absolute;left:50%;transform:translateX(-50%);bottom:12px;font-size:10px;letter-spacing:.18em;color:var(--faint);font-family:var(--fm);white-space:nowrap}
 /* galaxy 记忆时间线条 */
 #memLine{background:linear-gradient(160deg,rgba(43,45,66,.72),rgba(141,153,174,.14));border:1px solid rgba(237,242,244,.2);border-radius:16px;backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(237,242,244,.22),0 10px 30px rgba(0,0,0,.4)}
 /* 记忆区分段胶囊 */
 .seg{border-radius:999px;background:rgba(43,45,66,.45);border:1px solid rgba(237,242,244,.12);backdrop-filter:blur(10px);padding:3px;box-shadow:inset 0 1px 4px rgba(0,0,0,.25)}
+.memhero{display:flex;align-items:flex-start;justify-content:center}
+.memhero #memPlanet{position:relative!important;left:auto!important;top:6px!important;margin:0 auto}
+.memhero .mem-tag{text-align:center}
+#memGear{font-size:15px;padding:6px 10px}
 #apanel{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow-y:auto;background:rgba(10,16,30,.96);backdrop-filter:blur(18px);border-top:1px solid rgba(79,217,255,.25);border-radius:18px 18px 0 0;z-index:80;padding:12px 14px 18px;transform:translateY(105%);transition:transform .25s;font-size:12.5px}
 #apanel.on{transform:translateY(0)}
 #apanel .aph{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -859,12 +864,12 @@ input,textarea,select,.fi,.fa{
 <section class="page" id="p-memory">
 <div class="memhero">
 <canvas id="memPlanet"></canvas>
-<div class="mem-tag"><b>MEMORY VAULT</b><span>EVERY STAR YOU GAVE HIM · TOUCH TO STIR</span></div>
+<button class="ibtn" id="memGear" title="设置" style="position:absolute;top:10px;right:12px;z-index:5">⚙</button><div class="mem-tag"><b>MEMORY VAULT</b><span>EVERY STAR YOU GAVE HIM · 点击月球进入 3D 宇宙</span></div>
 </div>
 <div class="pageseg"><div class="seg" id="memSeg"></div></div>
 <div class="memsky-wrap">
 <canvas id="memSky"></canvas>
-<button class="gal-enter" id="galBtn"><b>月球</b></button>
+
 <div class="mem-pop" id="memPop">
 <div class="mk"><span id="memPopK">★</span><button class="x" id="memPopX">✕</button></div>
 <div class="mt" id="memPopT"></div>
@@ -945,7 +950,7 @@ input,textarea,select,.fi,.fa{
 <canvas id="galCv"></canvas>
 <div class="gtitle"><b>MEMORY GALAXY</b><span id="galCount"></span></div>
 <button class="gx" id="galX">✕</button>
-<div class="ghint" id="galHint">DRAG TO ORBIT · PINCH TO FLY · TAP A STAR</div>
+<div class="ghint" id="galHint">双指缩放 · 拖动旋转 · 点 ☀ 太阳看时间线 · 点 🌙 月球穿越记忆银河</div>
 <div class="mline" id="memLine"><div class="mk" id="memLineK"></div><div class="mt" id="memLineT"></div></div>
 <div class="gload" id="gload"><div class="gl"><div class="gl-t">ENTERING THE GALAXY…</div><div class="gl-s">SEEDING STARS FROM YOUR MEMORIES</div></div></div>
 </div>
@@ -2102,7 +2107,10 @@ GV.inited=true;
 let dXY=null,dT=0;
 cv.addEventListener("pointerdown",function(e){dXY=[e.clientX,e.clientY];dT=Date.now();});
 cv.addEventListener("pointerup",function(e){if(!dXY)return;const moved=Math.hypot(e.clientX-dXY[0],e.clientY-dXY[1]);const dt=Date.now()-dT;dXY=null;if(moved>9||dt>420)return;
-const hit=galPick(e);if(hit>=0){galSelect(hit);}else if(GV.sel>=0){galClearSel();}});
+const hit=galPick(e);
+if(hit==="SUN"){gvFly(0,.5,2.3,0,.1,0,900,function(){galClose();try{go("timeline");}catch(e){}});toast("☀ 时间线");return;}
+if(hit==="MOON"){gvFly(0,1.7,3.6,0,0,0,1100,function(){var n=GV.memData.length;toast("🌙 记忆银河 · "+n+" 颗记忆");if(n>0)galSelect(n-1);});return;}
+if(hit>=0){galSelect(hit);}else if(GV.sel>=0){galClearSel();}});
 }
 function galResize(){if(!GV.inited)return;const w=innerWidth,h=innerHeight;const dpr=Math.min(devicePixelRatio||1,1.75);
 GV.camera.aspect=w/h;GV.camera.updateProjectionMatrix();GV.renderer.setSize(w,h);GV.composer.setSize(w,h);
@@ -2133,9 +2141,42 @@ GV.memGeo.setAttribute("aAlpha",new THREE.BufferAttribute(al,1));
 GV.memGeo.setAttribute("aBoost",new THREE.BufferAttribute(bo,1));
 GV.memMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uScale:{value:GV.uScale}},vertexShader:STAR_VS,fragmentShader:STAR_FS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 GV.memPts=new THREE.Points(GV.memGeo,GV.memMat);GV.scene.add(GV.memPts);
+try{
+GV.sun=new THREE.Mesh(new THREE.SphereGeometry(.42,32,32),new THREE.MeshBasicMaterial({color:0xFFE9B8}));
+GV.sun.position.set(0,.1,0);GV.scene.add(GV.sun);
+var _gcv=document.createElement("canvas");_gcv.width=_gcv.height=128;
+var _gx=_gcv.getContext("2d");var _gr=_gx.createRadialGradient(64,64,4,64,64,64);
+_gr.addColorStop(0,"rgba(255,240,200,.9)");_gr.addColorStop(.3,"rgba(255,200,120,.42)");_gr.addColorStop(1,"rgba(255,180,80,0)");
+_gx.fillStyle=_gr;_gx.fillRect(0,0,128,128);
+var _gtex=new THREE.CanvasTexture(_gcv);
+GV.sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:_gtex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+GV.sunGlow.scale.set(2.6,2.6,1);GV.sunGlow.position.copy(GV.sun.position);GV.scene.add(GV.sunGlow);
+GV.moon=new THREE.Mesh(new THREE.SphereGeometry(.2,24,24),new THREE.MeshStandardMaterial({color:0xB8C4D6,roughness:.92,metalness:.05,emissive:0x1A2030,emissiveIntensity:.5}));
+GV.scene.add(GV.moon);GV.moonOrb={r:1.9,sp:.22,a:0};
+var _l2=new THREE.DirectionalLight(0xFFF3D6,1.6);_l2.position.set(2,3,2);GV.scene.add(_l2);
+GV.scene.add(new THREE.AmbientLight(0x445566,.5));
+GV.moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:_gtex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5,color:0x9FB6E8}));
+GV.moonGlow.scale.set(.9,.9,1);GV.scene.add(GV.moonGlow);
+}catch(e){}
+
 $("#galCount").textContent=(n<=1)?"AWAITING THE FIRST TRUE MEMORY":("★ "+n+" MEMORIES IN ORBIT");
 GV.sel=-1;}
-function galPick(e){const r=$("#galCv").getBoundingClientRect();const p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);GV.ray.setFromCamera(p,GV.camera);const hits=GV.ray.intersectObject(GV.memPts);return hits.length?hits[0].index:-1;}
+function galPick(e){const r=$("#galCv").getBoundingClientRect();const p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);GV.ray.setFromCamera(p,GV.camera);
+try{if(GV.sun){var hs=GV.ray.intersectObject(GV.sun);if(hs.length)return "SUN";}
+if(GV.moon){var hm=GV.ray.intersectObject(GV.moon);if(hm.length)return "MOON";}}catch(e){}
+const hits=GV.ray.intersectObject(GV.memPts);return hits.length?hits[0].index:-1;}
+function gvFly(px,py,pz,tx,ty,tz,ms,done){
+var c=GV.camera,t=GV.controls;var p0=c.position.clone(),t0=t.target.clone();
+var st=performance.now();var dur=ms||900;
+function ease(u){return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;}
+try{t.autoRotate=false;}catch(e){}
+(function step(){
+var u=Math.min(1,(performance.now()-st)/dur),e=ease(u);
+c.position.set(p0.x+(px-p0.x)*e,p0.y+(py-p0.y)*e,p0.z+(pz-p0.z)*e);
+t.target.set(t0.x+(tx-t0.x)*e,t0.y+(ty-t0.y)*e,t0.z+(tz-t0.z)*e);
+if(u<1)requestAnimationFrame(step);else if(done)done();
+})();
+}
 function galSelect(i){GV.sel=i;const dom=GV.memData[i].domain;const n=GV.memData.length;
 const bo=GV.memGeo.attributes.aBoost,al=GV.memGeo.attributes.aAlpha;const order=[];
 for(let k=0;k<n;k++){const same=GV.memData[k].domain===dom;bo.array[k]=same?1.55:1;al.array[k]=same?1:.3;if(same)order.push(k);}
@@ -2164,7 +2205,8 @@ const m=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xCFE4FF,transparent
 const th=Math.random()*6.283;const a=new THREE.Vector3(Math.cos(th)*10,5+Math.random()*4,Math.sin(th)*10);
 const dir=new THREE.Vector3(Math.random()-.5,-.5-Math.random()*.5,Math.random()-.5).normalize();
 GV.meteors.push({obj:m,a:a,dir:dir,spd:.8+Math.random()*.7,life:1.15,dur:1.15});GV.scene.add(m);}
-function galLoop(){GV.raf=requestAnimationFrame(galLoop);if(!GV.vis||document.hidden||!GV.inited)return;
+function galLoop(){try{var _t=performance.now()*.001;if(GV.moon&&GV.moonOrb){GV.moonOrb.a+=GV.moonOrb.sp*.016;var _ma=GV.moonOrb.a;GV.moon.position.set(Math.cos(_ma)*GV.moonOrb.r,.3+Math.sin(_ma*.5)*.35,Math.sin(_ma)*GV.moonOrb.r);GV.moonGlow.position.copy(GV.moon.position);GV.moonGlow.material.opacity=.32+Math.sin(_t*1.7)*.12;}if(GV.sunGlow){var _gs=2.6+Math.sin(_t*2.1)*.22;GV.sunGlow.scale.set(_gs,_gs,1);}}catch(e){}
+GV.raf=requestAnimationFrame(galLoop);if(!GV.vis||document.hidden||!GV.inited)return;
 const now=performance.now();const t=now/1000;
 if(GV.autoT&&now>GV.autoT){GV.controls.autoRotate=true;GV.autoT=0;}
 GV.bgMats.forEach(function(m){m.uniforms.uTime.value=t;});
@@ -2191,7 +2233,7 @@ $("#galHint").classList.add("show");setTimeout(function(){$("#galHint").classLis
 if(!GV.raf)galLoop();
 }).catch(function(err){toast("✕ 银河需要联网加载 Three.js："+err.message);galClose();});}
 function galClose(){GV.vis=false;$("#galaxyView").classList.remove("show");$("#memLine").classList.remove("show");}
-$("#galBtn").onclick=galOpen;
+try{$("#memPlanet").onclick=galOpen;$("#memPlanet").style.cursor="pointer";}catch(e){}try{$("#memGear").onclick=()=>openSettings(null);}catch(e){}
 $("#galX").onclick=galClose;
 /* ---------- React：GradientASCII 信号带 ---------- */
 (function mountReact(){function legacyAscii(){const cv=document.createElement("canvas");$("#asciiMount").appendChild(cv);const ctx=cv.getContext("2d");const CH=" =+xX0S8#@";const cols=Math.min(90,Math.floor(innerWidth/9));let t=0;setInterval(()=>{if(document.hidden)return;const r=cv.parentElement.getBoundingClientRect();if(r.width<4)return;if(cv.width!==Math.round(r.width)){cv.width=r.width;cv.height=r.height;}t+=.055;ctx.clearRect(0,0,cv.width,cv.height);const cell=cv.width/cols;ctx.font=(cell*.92)+"px ui-monospace,monospace";ctx.textBaseline="middle";const g=ctx.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,"#0b1a61");g.addColorStop(.4,"#5b6179");g.addColorStop(.7,"#4e6a81");g.addColorStop(1,"#0c7f7a");for(let i=0;i<cols;i++){const fx=i/cols;const wv=Math.sin(fx*6.3+t)*.5+Math.sin(fx*13.7-t*1.4)*.3+Math.sin(fx*2.2+t*.6)*.2;const amp=(wv+1)/2;const ci=Math.min(CH.length-1,Math.floor(amp*amp*CH.length));const y=cv.height*(.5+wv*.34);ctx.fillStyle=g;ctx.globalAlpha=.55*(.2+amp*.65);ctx.fillText(CH[ci],i*cell,y);}ctx.globalAlpha=1;},60);}
@@ -2587,8 +2629,8 @@ async function groupReplyTo(c){
 function renderGroupSet(c){const B=$("#csBody");B.innerHTML='<div class="fg"><div class="fl">群聊名字</div><input class="fi" id="gTitle" value="'+esc(c.title||"")+'"></div><div class="fg"><div class="fl">群头像</div><div class="frow" style="gap:8px"><label class="btn bgh" for="gAvU">更换群头像</label>'+(c.aiAv&&c.aiAv!==S.aiAv?'<button class="btn bgh" id="gAvR">恢复默认</button>':'')+'</div><input type="file" id="gAvU" accept="image/*" class="vfile"></div><div class="fg"><div class="fl">群成员 <i>从你的窗口里选 · TA 们带着自己的记忆和性格入群</i></div><div id="gPick"></div></div><button class="btn bpri bblk" id="gDone">保存</button>';var sel={};(c.members||[]).forEach(m=>sel[m.ref]=1);var draw=()=>{$("#gPick").innerHTML=S.chats.filter(x=>x.id!==c.id&&x.kind!=="group").map(x=>'<label class="sli" style="cursor:pointer;display:flex;align-items:center;gap:8px"><input type="checkbox" data-gsel="'+x.id+'" '+(sel[x.id]?"checked":"")+' style="flex:none"><b>'+esc((x.aiName||cdisp(x)))+'</b><i>'+esc(((x.cfg&&(x.cfg.name||x.cfg.model))||"未配置引擎"))+'</i></label>').join("")||'<div class="empty">还没有 1v1 窗口，先去开几个吧</div>';$("#gPick").querySelectorAll("[data-gsel]").forEach(cb=>cb.onchange=()=>{sel[cb.dataset.gsel]=cb.checked;});};draw();bindAvInput("gAvU",d=>{c.aiAv=d;saveCore();renderChat();renderGroupSet(c);toast("✦ 群头像已更新");},420,.8);var _gr=$("#gAvR");if(_gr)_gr.onclick=()=>{c.aiAv=S.aiAv;saveCore();renderChat();renderGroupSet(c);};$("#gDone").onclick=()=>{c.title=$("#gTitle").value.trim().slice(0,20)||"群聊";var picked=Object.keys(sel).filter(k=>sel[k]);if(!picked.length){toast("至少勾选一个成员");return;}c.members=picked.map(k=>({ref:k}));saveCore();renderChat();renderHis();closeSheets();toast("✦ 群聊已保存："+picked.length+" 位成员");};}
 
 /* ============ v6: Agent 主页 ============ */
-function openAgent(){
-  var c=chat();if(!c){toast("先开一个对话窗口");return;}
+function openAgent(ref){
+  var c=ref?S.chats.find(function(x){return x.id===ref;}):chat();if(!c&&ref)c=chat();if(!c){toast("先开一个对话窗口");return;}
   var B=$("#agentBody");var t=$("#agentTitle");
   if(c.kind==="group"){
     var ms=groupMembers(c);
@@ -2870,14 +2912,14 @@ function renderFeed(){
     var au=S.chats.find(function(x){return x.id===p.by;});
     var av=p.by==="me"?S.userAv:(au&&au.aiAv);
     var cs=p.comments.map(function(cm){return '<div class="cmt"><b>'+esc(cm.by==="me"?(S.nick||"我"):cm.by)+'</b><span>'+esc(cm.text)+'</span></div>';}).join("");
-    return '<div class="post"><div class="phead"><span class="pcav">'+(av?'<img src="'+av+'">':"✦")+'</span><b>'+esc(p.byName)+'</b><i>'+feedWhen(p.t)+'</i></div>'
+    return '<div class="post"><div class="phead" data-ag="' + esc(p.by) + '" style="cursor:pointer"><span class="pcav">'+(av?'<img src="'+av+'">':"✦")+'</span><b>'+esc(p.byName)+'</b><i>'+feedWhen(p.t)+'</i></div>'
     +'<div class="ptext">'+esc(p.text)+'</div>'
     +'<div class="pacts"><button data-like="'+idx+'" class="'+(liked?"on":"")+'">♥ '+(p.likes.length+(p.lk||0))+'</button><button data-cmt="'+idx+'">💬 '+p.comments.length+'</button><button data-fwd="'+idx+'">↗ 转发</button></div>'
     +'<div class="cmts" id="cbox'+idx+'">'+cs
     +'<div class="cinput"><input id="cin'+idx+'" placeholder="说点什么…"><button data-csend="'+idx+'">发送</button></div></div></div>';
   }).join("");
   box.innerHTML=h||'<div class="empty" style="padding:40px 0;line-height:2">他们还没发过帖。<br>时间和随机数会带来第一条 ✦</div>';
-  box.querySelectorAll("[data-like]").forEach(function(b){b.onclick=function(){var p=S.feed[+b.dataset.like];if(!p)return;var i2=p.likes.indexOf("me");if(i2>=0)p.likes.splice(i2,1);else p.likes.push("me");LS.s("feed",S.feed);renderFeed();};});
+  box.querySelectorAll("[data-ag]").forEach(function(el){el.onclick=function(ev){ev.stopPropagation();if(el.dataset.ag==="me")return;openAgent(el.dataset.ag);};});box.querySelectorAll("[data-like]").forEach(function(b){b.onclick=function(){var p=S.feed[+b.dataset.like];if(!p)return;var i2=p.likes.indexOf("me");if(i2>=0)p.likes.splice(i2,1);else p.likes.push("me");LS.s("feed",S.feed);renderFeed();};});
   box.querySelectorAll("[data-cmt]").forEach(function(b){b.onclick=function(){var el=document.getElementById("cbox"+b.dataset.cmt);if(el)el.style.display=el.style.display==="none"?"block":"none";};});
   box.querySelectorAll("[data-csend]").forEach(function(b){b.onclick=function(){var idx=+b.dataset.csend;var inp=document.getElementById("cin"+idx);var v=inp?inp.value.trim():"";if(!v)return;S.feed[idx].comments.push({by:"me",text:v.slice(0,80),t:Date.now()});LS.s("feed",S.feed);renderFeed();};});
   box.querySelectorAll("[data-fwd]").forEach(function(b){b.onclick=function(){var p=S.feed[+b.dataset.fwd];if(!p)return;S.feed.unshift({id:"f"+Date.now(),by:"me",byName:(S.nick||"我"),text:"// 转发自 "+p.byName+"：\n"+p.text.slice(0,160),t:Date.now(),likes:[],lk:0,comments:[]});LS.s("feed",S.feed);renderFeed();toast("✦ 已转发到你的说说");};});
