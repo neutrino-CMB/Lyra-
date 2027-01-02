@@ -115,6 +115,18 @@ public class MainActivity extends Activity {
                 String path = u.getPath();
                 if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
                 if (path.startsWith("/")) path = path.substring(1);
+                /* v18 OTA：私有目录 update/ 优先（App 内自更新，无需重装 APK） */
+                try {
+                    java.io.File uf = new java.io.File(getFilesDir(), "update/" + path);
+                    if (uf.exists() && uf.length() > 0 && path.endsWith(".html")) {
+                        java.io.FileInputStream fin = new java.io.FileInputStream(uf);
+                        WebResourceResponse rsp = new WebResourceResponse(mimeOf(path), "utf-8", fin);
+                        java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
+                        hd.put("Cache-Control", "no-store");
+                        rsp.setResponseHeaders(hd);
+                        return rsp;
+                    }
+                } catch (Throwable te) { }
                 try {
                     InputStream in = getAssets().open(path);
                     return new WebResourceResponse(mimeOf(path), "utf-8", in);
