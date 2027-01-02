@@ -961,7 +961,7 @@ input,textarea,select,.fi,.fa{
 <div class="sheet" id="agentSheet"><div class="grab"></div><div class="sh"><b id="agentTitle">智能体主页</b><button class="x" data-close>✕</button></div><div class="sb" id="agentBody"></div></div>
 <div id="toast"></div>
 <script>
-var LYRA_VER="v18.1";
+var LYRA_VER="v18.2";
 var GH_MIRRORS=["https://api.github.com","https://gh-proxy.com/https://api.github.com","https://ghfast.top/https://api.github.com"];
 var _ghIdx=0;
 async function ghFetch(path,opts){
@@ -2653,7 +2653,7 @@ async function groupReplyTo(c){
   var r=seeded(c.id+"#"+c.msgs.length+"#"+Date.now());
   var order=mems.slice();
   for(var i=order.length-1;i>0;i--){var jx=Math.floor(r()*(i+1));var tmp=order[i];order[i]=order[jx];order[jx]=tmp;}
-  if(order.length>1){var nResp=Math.max(1,Math.round(order.length*(0.55+r()*0.45)));order=order.slice(0,nResp);}
+  
   setTyping(true);
   for(var k=0;k<order.length;k++){
     var mem=order[k];
@@ -3083,7 +3083,7 @@ function renderWolfHTML(){
     var cand=agentCandidates();
     var agents=cand.map(function(x){return '<button class="gsbtn'+(G.wolfSel[x.id]?" on":"")+'" data-wagent="'+x.id+'" style="padding:8px 12px;border-radius:10px;border:1px solid '+(G.wolfSel[x.id]?"rgba(79,217,255,.5)":"var(--line2)")+';background:rgba(255,255,255,.03);color:'+(G.wolfSel[x.id]?"var(--cy)":"var(--dim)")+';font-size:12px">'+esc(x.aiName||cdisp(x))+'</button>';}).join("")||'<div style="font-size:11px;color:var(--faint)">没有可参与的成员窗口</div>';
     var n=Object.keys(G.wolfSel).filter(function(k){return G.wolfSel[k];}).length+1;
-    return '<div class="gwrap"><div class="gt">◈ 邀请成员（含你共 '+n+' 人局'+(n>=5?"":"，至少 4 人")+'）</div><div class="gsel">'+agents+'</div></div>'
+    return '<div class="gwrap"><div class="gt">◈ 邀请成员（含你共 '+n+' 人局'+(n>=8?' · 有守卫':n>=6?' · 有猎人':'')+(n>=5?"":"，至少 4 人")+'）</div><div class="gsel">'+agents+'</div></div>'
       +'<div style="font-size:10.5px;color:var(--faint);line-height:1.7;margin:2px 14px">星辰主持整场，不参与推理。身份只有自己可见——你的是私密的，成员的只存在于他们的脑子里。</div>'
       +'<button class="gsend" id="wolfNewBtn'+(n>=4?"":"")+'" '+(n>=4?"":"disabled style='opacity:.4'")+'>🌙 开局</button>';
   }
@@ -3093,20 +3093,20 @@ function renderWolfHTML(){
   var me=w.players[0];
   if(w.phase==="over"){
     h+='<div class="gwrap"><div class="gt">◈ 复盘</div>'+w.log.map(function(l){return '<div class="wolfevt"><i>'+esc(l.t)+'</i><span>'+esc(l.text)+'</span></div>';}).join("")+'</div>';
-    h+='<div class="gwrap"><div class="gt">◈ 角色揭晓</div><div class="pgrid">'+w.players.map(function(p){return '<span class="pchip'+(p.role==="wolf"?" wolfk":"")+'">'+esc(p.name)+' · '+(p.role==="wolf"?"🐺 狼人":p.role==="seer"?"🔮 预言家":p.role==="witch"?"🧪 女巫":"👤 村民")+'</span>';}).join("")+'</div><button class="gsend" id="wolfPostBtn">✦ 复盘发到社区</button><button class="gsend" id="wolfResetBtn" style="border-color:var(--line2);background:rgba(255,255,255,.04)">再来一局</button></div>';
+    h+='<div class="gwrap"><div class="gt">◈ 角色揭晓</div><div class="pgrid">'+w.players.map(function(p){return '<span class="pchip'+(p.role==="wolf"?" wolfk":"")+'">'+esc(p.name)+' · '+(p.role==="wolf"?"🐺 狼人":p.role==="seer"?"🔮 预言家":p.role==="witch"?"🧪 女巫":p.role==="hunter"?"🎯 猎人":p.role==="guard"?"🛡 守卫":"👤 村民")+'</span>';}).join("")+'</div><button class="gsend" id="wolfPostBtn">✦ 复盘发到社区</button><button class="gsend" id="wolfResetBtn" style="border-color:var(--line2);background:rgba(255,255,255,.04)">再来一局</button></div>';
     return h;
   }
-  h+='<div class="rolecard"><span class="rlock">私密 · 仅你可见</span><div class="rn">'+(me.role==="wolf"?"🐺 狼人":me.role==="seer"?"🔮 预言家":me.role==="witch"?"🧪 女巫":"👤 村民")+'</div><div class="rd">'+(me.role==="wolf"?"每晚和同伴一起选择袭击目标，白天伪装成好人。":me.role==="seer"?"每晚查验一人真实身份。":me.role==="witch"?"一瓶解药一瓶毒药，各只能用一次。":"没有技能，用推理和投票找出狼人。")+(w.potion?(me.role==="witch"?"（解药 "+(w.potion.save?"1":"0")+" · 毒药 "+(w.potion.poison?"1":"0")+"）":""):"")+'</div></div>';
+  h+='<div class="rolecard"><span class="rlock">私密 · 仅你可见</span><div class="rn">'+(me.role==="wolf"?"🐺 狼人":me.role==="seer"?"🔮 预言家":me.role==="witch"?"🧪 女巫":me.role==="hunter"?"🎯 猎人":me.role==="guard"?"🛡 守卫":"👤 村民")+'</div><div class="rd">'+(me.role==="wolf"?"每晚和同伴一起选择袭击目标，白天伪装成好人。":me.role==="seer"?"每晚查验一人真实身份。":me.role==="witch"?"一瓶解药一瓶毒药，各只能用一次。":me.role==="hunter"?"你出局时可以开枪带走一人（只有一次）。":me.role==="guard"?"每晚暗中守护一人免受袭击，不能连续两晚守同一个。":"没有技能，用推理和投票找出狼人。")+(w.potion?(me.role==="witch"?"（解药 "+(w.potion.save?"1":"0")+" · 毒药 "+(w.potion.poison?"1":"0")+"）":""):"")+'</div></div>';
   h+='<div class="gwrap"><div class="gt">◈ 场上（'+w.players.filter(function(p){return p.alive;}).length+' 存活）</div><div class="pgrid">'+w.players.map(function(p){return '<span class="pchip'+(p.alive?"":" dead")+(p.role==="wolf"&&w.phase==="over"?" wolfk":"")+'">'+esc(p.name)+'</span>';}).join("")+'</div></div>';
   if(w.evt.length)h+='<div class="gflow">'+w.evt.slice(-14).map(function(e){return '<div class="wolfevt"><i>'+esc(e.t)+'</i><span>'+esc(e.text)+'</span></div>';}).join("")+'</div>';
   if(w.wait){
     h+='<div class="gwrap"><div class="gt">◈ '+esc(w.wait)+'</div></div>';
-  }else if(w.ui==="pickKill"||w.ui==="pickCheck"||w.ui==="pickVote"){
-    var verb={pickKill:"今晚袭击谁？",pickCheck:"今晚查验谁？",pickVote:"你投票放逐谁？"}[w.ui];
-    h+='<div class="wolfops">'+w.players.filter(function(p){return p.alive&&p.ref!=="user";}).map(function(p){return '<button data-wpick="'+p.ref+'" class="'+(w.ui==="pickKill"?"wdanger":"")+'">'+esc(p.name)+'</button>';}).join("")+'</div><div class="gwrap" style="border:none;background:none;padding:2px 12px"><div style="font-size:11px;color:var(--faint)">'+esc(verb)+'</div></div>';
+  }else if(w.ui==="pickKill"||w.ui==="pickCheck"||w.ui==="pickVote"||w.ui==="pickGuard"||w.ui==="pickShoot"){
+    var verb={pickKill:"今晚袭击谁？",pickCheck:"今晚查验谁？",pickVote:"你投票放逐谁？",pickGuard:"你是守卫，今晚守谁？（不能连续两晚守同一人）",pickShoot:"你是猎人！临死一枪，带走谁？"}[w.ui];
+    h+='<div class="wolfops">'+w.players.filter(function(p){return p.alive&&p.ref!=="user";}).map(function(p){return '<button data-wpick="'+p.ref+'" class="'+((w.ui==="pickKill"||w.ui==="pickShoot")?"wdanger":"")+'">'+esc(p.name)+'</button>';}).join("")+'</div><div class="gwrap" style="border:none;background:none;padding:2px 12px"><div style="font-size:11px;color:var(--faint)">'+esc(verb)+'</div></div>'+(w.ui==="pickShoot"?'<div class="wolfops"><button data-wact="shootSkip">⏭ 收枪不开</button></div>':'')+'</div>';
   }else if(w.ui==="witch"){
     var v=w.pendingVictim;
-    h+='<div class="gwrap" style="border-color:rgba(240,184,168,.4)"><div class="gt">◈ 女巫时刻</div><div style="font-size:12px;color:var(--dim);line-height:1.7">今晚 <b>'+esc(v)+'</b> 被袭击了。'+(w.potion&&w.potion.save?"你还有一瓶解药。":"解药已用完。")+'</div><div class="wolfops">'+(w.potion&&w.potion.save?'<button data-wact="save">🧪 救 '+esc(v)+'</button>':"")+(w.potion&&w.potion.poison?'<button data-wact="poison" class="wdanger">☠️ 用毒药</button>':"")+'<button data-wact="skip">⏭ 什么都不做</button></div>'+(w.potion&&w.potion.poison?'<div class="wolfops" id="poisonRow" style="display:none">'+w.players.filter(function(p){return p.alive&&p.ref!=="user";}).map(function(p){return '<button data-wact="poisonGo" data-wt="'+p.ref+'" class="wdanger">☠️ '+esc(p.name)+'</button>';}).join("")+'</div>':"")+'</div>';
+    h+='<div class="gwrap" style="border-color:rgba(240,184,168,.4)"><div class="gt">◈ 女巫时刻</div><div style="font-size:12px;color:var(--dim);line-height:1.7">今晚 <b>'+esc(v)+'</b> 被袭击了'+(v?'。':'（守卫挡下？）')+'-'+(w.potion&&w.potion.save?"你还有一瓶解药。":"解药已用完。")+'</div><div class="wolfops">'+(w.potion&&w.potion.save?'<button data-wact="save">🧪 救 '+esc(v)+'</button>':"")+(w.potion&&w.potion.poison?'<button data-wact="poison" class="wdanger">☠️ 用毒药</button>':"")+'<button data-wact="skip">⏭ 什么都不做</button></div>'+(w.potion&&w.potion.poison?'<div class="wolfops" id="poisonRow" style="display:none">'+w.players.filter(function(p){return p.alive&&p.ref!=="user";}).map(function(p){return '<button data-wact="poisonGo" data-wt="'+p.ref+'" class="wdanger">☠️ '+esc(p.name)+'</button>';}).join("")+'</div>':"")+'</div>';
   }else if(w.ui==="talk"){
     h+='<div class="gwrap" style="border-color:rgba(79,217,255,.35)"><div class="gt">◈ 轮到你发言</div><input class="gi2" id="wolfTalkInput" placeholder="你的发言/推理/演技…（也可以保持沉默）" maxlength="150"><button class="gsend" id="wolfTalkBtn">→ 发言</button><button class="gsend" id="wolfTalkSkipBtn" style="border-color:var(--line2);background:rgba(255,255,255,.04)">（沉默）</button></div>';
   }else if(w.ui==="last"){
@@ -3206,7 +3206,7 @@ function storyPost(){
   LS.s("feed",S.feed);go("feed");renderFeed();toast("✦ 已发到社区");
 }
 /* ---- 狼人杀 ---- */
-var WROLE={wolf:"狼人",seer:"预言家",witch:"女巫",villager:"村民"};
+var WROLE={wolf:"狼人",seer:"预言家",witch:"女巫",hunter:"猎人",guard:"守卫",villager:"村民"};
 function wolfNew(){
   var ids=Object.keys(G.wolfSel).filter(function(k){return G.wolfSel[k];});
   var cand=agentCandidates();
@@ -3214,7 +3214,7 @@ function wolfNew(){
   if(roster.length<4){toast("至少 4 人（你+3位成员）");return;}
   var n=roster.length;
   var wolfN=Math.max(1,Math.floor(n/3));
-  var roles=[];for(var i=0;i<wolfN;i++)roles.push("wolf");roles.push("seer");roles.push("witch");while(roles.length<n)roles.push("villager");
+  var roles=[];for(var i=0;i<wolfN;i++)roles.push("wolf");roles.push("seer");roles.push("witch");if(n>=6)roles.push("hunter");if(n>=8)roles.push("guard");while(roles.length<n)roles.push("villager");
   for(var i2=roles.length-1;i2>0;i2--){var r3=Math.floor(Math.random()*(i2+1));var t=roles[i2];roles[i2]=roles[r3];roles[r3]=t;}
   roster.forEach(function(p,idx){p.role=roles[idx];p.alive=true;p.known=[];});
   var w=G.wolf={night:0,day:0,phase:"night",players:roster,evt:[],log:[],potion:{save:1,poison:1},pendingVictim:null,ui:null,wait:null,busy:false};
@@ -3231,6 +3231,20 @@ async function wolfNight(){
   w.night++;w.phase="night";w.ui=null;w.wait=null;
   w.evt.push({t:"N"+w.night,text:"🌙 第 "+w.night+" 夜 · 天黑请闭眼"});
   saveGame();renderGame();
+  w.protect=null;
+  var guard=w.players.find(function(p){return p.role==="guard"&&p.alive;});
+  if(guard){
+    if(guard.ref==="user"){w.ui="pickGuard";saveGame();renderGame();return;}
+    try{
+      var jg=await wolfAsk(guard,"你是守卫。今晚暗中守护一人免受狼人袭击（不能连续两晚保护同一个）或不保护。"+(w.lastProtect?("昨晚你保护了 "+w.lastProtect+"，今晚不能保护 TA。"):"")+"只输出 JSON：{\"protect\":\"名字\"} 或 {\"protect\":null}。场上："+wolfAlive().map(function(p){return p.name;}).join("、"));
+      w.protect=jg&&jg.protect?wolfFind(jg.protect):null;
+      if(w.protect)w.evt.push({t:"N"+w.night,text:"🛡 守卫悄悄出了门"});
+    }catch(e){}
+  }
+  wolfNightGo();
+}
+async function wolfNightGo(){
+  var w=G.wolf;if(!w)return;
   var wolves=w.players.filter(function(p){return p.role==="wolf"&&p.alive;});
   var target=null;
   if(wolves.some(function(p){return p.ref==="user";})){
@@ -3242,6 +3256,12 @@ async function wolfNight(){
       target=wolfFind(j.target);
     }catch(e){}
   }
+  if(target&&w.protect&&target.ref===w.protect.ref){
+    w.evt.push({t:"N"+w.night,text:"🛡 守卫挡下了今晚的袭击"});
+    w.lastProtect=w.protect.name;target=null;
+    wolfSeerPhase(null);return;
+  }
+  w.lastProtect=w.protect?w.protect.name:null;
   wolfSeerPhase(target);
 }
 function wolfFind(name){if(!name)return null;return G.wolf.players.find(function(p){return p.name===name&&p.alive;})||null;}
@@ -3279,6 +3299,28 @@ async function wolfWitchPhase(victim){
   else if(act==="poison"&&w.potion.poison&&pt){w.potion.poison=0;w.evt.push({t:"N"+w.night,text:"☠️ 女巫毒了 "+pt.name});if(!victim||victim.ref===pt.ref){}else{wolfMarkDead(pt,true);}}
   wolfDawn(victim,pt);
 }
+async function wolfHunterCheck(dead,cause,after){
+  var w=G.wolf;if(!w){if(after)after();return;}
+  if(!dead||dead.role!=="hunter"){if(after)after();return;}
+  if(dead.ref==="user"){
+    w.ui="pickShoot";w._shootCause=cause;w._shootAfter=after;saveGame();renderGame();return;
+  }
+  var shot=null;
+  try{
+    var j=await wolfAsk(dead,"你是猎人，你出局了（"+cause+"）。临死前可以开枪带走场上一人，或收枪不开。只输出 JSON：{\"shoot\":\"名字\"} 或 {\"shoot\":null}。候选："+wolfAlive().map(function(p){return p.name;}).join("、"));
+    shot=j&&j.shoot?wolfFind(j.shoot):null;
+  }catch(e){}
+  if(shot){
+    shot.alive=false;
+    w.log.push({t:"D"+w.day,text:"🎯 "+dead.name+"（猎人）的枪带走了 "+shot.name+"（"+WROLE[shot.role]+"）"});
+    w.evt.push({t:"D"+w.day,text:"🎯 "+dead.name+" 的枪口对准了 "+shot.name});
+    saveGame();renderGame();
+  }else w.evt.push({t:"D"+w.day,text:"🎯 "+dead.name+" 收起了猎枪"});
+  saveGame();renderGame();
+  await wolfDelay(800);
+  if(!shot||wolfCheckWin()){if(after)after();return;}
+  await wolfHunterCheck(shot,cause,after);
+}
 function wolfMarkDead(p,silent){
   p.alive=false;
   G.wolf.log.push({t:"N"+G.wolf.night,text:(silent?"☠️ ":"🔪 ")+p.name+"（"+WROLE[p.role]+"）倒下了"});
@@ -3297,14 +3339,15 @@ async function wolfDawn(victim,poisoned){
   w.day++;w.phase="day";
   for(var d=0;d<deaths.length;d++){
     var dp=deaths[d];
-    if(dp.ref==="user"){w.ui="last";w._afterLast=function(){wolfTalkRound(0);};saveGame();renderGame();return;}
+    if(dp.ref==="user"){w.ui="last";w._afterLast=async function(){await wolfHunterCheck(dp,"昨夜出局",function(){wolfTalkRound(0);});};saveGame();renderGame();return;}
     try{
       var j=await wolfAsk(dp,"你出局了，说一句遗言（只输出 JSON：{\"say\":\"一句话\"}），可以伪装或留线索。");
       w.evt.push({t:"D"+w.day,text:"💬 "+dp.name+" 遗言："+String(j.say||"…").slice(0,50)});
       saveGame();renderGame();
     }catch(e){}
   }
-  wolfTalkRound(0);
+  var dh=deaths.filter(function(x){return x.role==="hunter";})[0]||null;
+  await wolfHunterCheck(dh,"昨夜出局",function(){wolfTalkRound(0);});
 }
 async function wolfTalkRound(i){
   var w=G.wolf;if(!w)return;
@@ -3372,7 +3415,7 @@ async function wolfVoteTally(userVote){
     w.evt.push({t:"D"+w.day,text:"⚖️ "+out.name+" 被放逐，身份："+WROLE[out.role]});
     saveGame();renderGame();
     if(wolfCheckWin())return;
-    if(out.ref==="user"){w.ui="last";w._afterLast=function(){wolfNight();};saveGame();renderGame();return;}
+    if(out.ref==="user"){w.ui="last";w._afterLast=async function(){await wolfHunterCheck(out,"被放逐",function(){wolfNight();});};saveGame();renderGame();return;}
     try{
       var j2=await wolfAsk(out,"你被放逐出局，说一句遗言（只输出 JSON：{\"say\":\"一句话\"}）。");
       w.evt.push({t:"D"+w.day,text:"💬 "+out.name+" 遗言："+String(j2.say||"…").slice(0,50)});
@@ -3380,16 +3423,19 @@ async function wolfVoteTally(userVote){
     }catch(e){}
   }
   await wolfDelay(800);
-  wolfNight();
+  await wolfHunterCheck(out&&out.role==="hunter"?out:null,"被放逐",function(){wolfNight();});
 }
 function wolfUserPick(ref){
   var w=G.wolf;if(!w)return;
   if(w.ui==="pickKill"){w.ui=null;var v=wolfBy(ref);w.evt.push({t:"N"+w.night,text:"🐺 你们选择了 "+v.name});saveGame();renderGame();wolfSeerPhase(v);}
   else if(w.ui==="pickCheck"){w.ui=null;var t=wolfBy(ref);var me=w.players[0];me.known.push({name:t.name,is:t.role==="wolf"?"狼":"好人"});w.evt.push({t:"N"+w.night,text:"🔮 你查验了 "+t.name+"："+(t.role==="wolf"?"是狼人！":"是好人")});saveGame();renderGame();wolfWitchPhase(w.pendingVictim);}
   else if(w.ui==="pickVote"){wolfVoteTally(ref);}
+  else if(w.ui==="pickGuard"){w.ui=null;w.protect=wolfBy(ref);if(w.protect)w.evt.push({t:"N"+w.night,text:"🛡 你守在了 "+w.protect.name+" 家门口"});saveGame();renderGame();wolfNightGo();}
+  else if(w.ui==="pickShoot"){w.ui=null;var t=wolfBy(ref);if(t){t.alive=false;w.log.push({t:"D"+w.day,text:"🎯 "+t.name+"（"+WROLE[t.role]+"）被你的枪带走"});w.evt.push({t:"D"+w.day,text:"🎯 你开枪带走了 "+t.name});}saveGame();renderGame();if(wolfCheckWin())return;var f=w._shootAfter;w._shootAfter=null;if(f)f();}
 }
 function wolfUserAct(act,pt){
   var w=G.wolf;if(!w)return;
+  if(act==="shootSkip"){w.ui=null;w.evt.push({t:"D"+w.day,text:"🎯 你收起了猎枪"});saveGame();renderGame();var f=w._shootAfter;w._shootAfter=null;if(f)f();return;}
   if(act==="save"&&w.potion.save&&w.pendingVictim){w.potion.save=0;w.evt.push({t:"N"+w.night,text:"🧪 你救下了 "+w.pendingVictim.name});var v=w.pendingVictim;w.ui=null;saveGame();renderGame();wolfDawn(v,null);return;}
   if(act==="poisonGo"&&w.potion.poison){var t=wolfBy(pt);w.potion.poison=0;w.evt.push({t:"N"+w.night,text:"☠️ 你毒了 "+t.name});w.ui=null;saveGame();renderGame();wolfDawn(w.pendingVictim,t);return;}
   if(act==="skip"){w.ui=null;saveGame();renderGame();wolfDawn(w.pendingVictim,null);return;}
