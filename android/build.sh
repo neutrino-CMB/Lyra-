@@ -61,7 +61,14 @@ PY
 "$BT/zipalign" -f 4 "$WORK/withdex.apk" "$WORK/aligned.apk"
 
 echo "== 6/6 签名 =="
-KS="${LYRA_KEYSTORE:-$HOME/.lyra/lyra-release.keystore}"
+KS="${LYRA_KEYSTORE:-}"
+REPO_KS="$ROOT/keystore.b64"
+if [ -z "$KS" ] && [ -f "$REPO_KS" ]; then
+  KS="$WORK/lyra-release.keystore"
+  base64 -d "$REPO_KS" > "$KS"
+  echo "  使用仓库内置固定签名（覆盖安装数据保留）"
+fi
+if [ -z "$KS" ]; then KS="$HOME/.lyra/lyra-release.keystore"; fi
 if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"
   keytool -genkeypair -keystore "$KS" -alias lyra -keyalg RSA -keysize 2048 -validity 10950 \
