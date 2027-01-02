@@ -457,7 +457,7 @@ public class LyraBridge {
             java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
             fo.write(html.getBytes("UTF-8"));
             fo.close();
-            return ok("{"written":" + f.length() + "}");
+            return "{\"written\":" + f.length() + "}";
         } catch (Throwable t) { return err(String.valueOf(t.getMessage())); }
     }
 
@@ -466,7 +466,7 @@ public class LyraBridge {
             java.io.File dir = new java.io.File(ctx.getFilesDir(), "update");
             java.io.File[] fs = dir.listFiles();
             if (fs != null) for (java.io.File f : fs) f.delete();
-            return ok("{"cleared":true}");
+            return "{\"cleared\":true}";
         } catch (Throwable t) { return err(String.valueOf(t.getMessage())); }
     }
 
