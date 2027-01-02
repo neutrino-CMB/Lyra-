@@ -961,7 +961,7 @@ input,textarea,select,.fi,.fa{
 <div class="sheet" id="agentSheet"><div class="grab"></div><div class="sh"><b id="agentTitle">智能体主页</b><button class="x" data-close>✕</button></div><div class="sb" id="agentBody"></div></div>
 <div id="toast"></div>
 <script>
-var LYRA_VER="v18.4";
+var LYRA_VER="v18.5";
 var GH_MIRRORS=["https://api.github.com","https://gh-proxy.com/https://api.github.com","https://ghfast.top/https://api.github.com"];
 var _ghIdx=0;
 async function ghFetch(path,opts){
@@ -3041,7 +3041,7 @@ async function gameCall(cfg,sys,user){
   return j;
 }
 var GENRES=[["oldhouse","雾锁老宅","暴雨夜的深山老宅，一封遗嘱引发的暗流"],["island","孤岛断魂","游轮失事，幸存者漂上无人的孤岛"],["spaceline","深空疑云","空间站里连续的离奇事故，救援还有 40 小时"],["campus","旧校档案","二十年前的校刊室，一页被撕掉的日记"],["museum","午夜美术馆","闭馆后的美术馆，展柜里多了一具身体"]];
-function agentCandidates(){return S.chats.filter(function(x){return x.kind!=="group"&&x!==chat();});}
+function agentCandidates(){return S.chats.filter(function(x){return x.kind!=="group";});}
 function gameGo(t){G.tab=t;renderGame();}
 function renderGame(){
   var B2=$("#gameBody");if(!B2)return;
