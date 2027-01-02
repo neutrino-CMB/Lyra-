@@ -78,6 +78,9 @@ public class LyraBridge {
             if ("browser_read".equals(m)) return BridgeAgentExt.browserRead(a);
             if ("browser_close".equals(m)) return BridgeAgentExt.browserClose(a);
             if ("sched_notify".equals(m)) return BridgeAgentExt.schedNotify(ctx,a);
+            if ("ota_write".equals(m)) return otaWrite(a);
+            if ("ota_clear".equals(m)) return otaClear();
+            if ("ota_status".equals(m)) return otaStatus();
             return err("未知设备方法: " + m);
         } catch (Throwable t) {
             return err(String.valueOf(t.getMessage()));
@@ -440,5 +443,37 @@ public class LyraBridge {
 
     private static String err(String msg) {
         return "{\"ok\":false,\"error\":" + JSONObject.quote(msg == null ? "unknown" : msg) + "}";
+    }
+
+    // ---------- v18 OTA：App 内自更新 ----------
+
+    private String otaWrite(org.json.JSONObject a) {
+        try {
+            String html = a.optString("html", "");
+            if (html.trim().isEmpty() || html.indexOf("</html>") < 0) return err("内容无效，拒绝写入");
+            java.io.File dir = new java.io.File(ctx.getFilesDir(), "update");
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File f = new java.io.File(dir, "index.html");
+            java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+            fo.write(html.getBytes("UTF-8"));
+            fo.close();
+            return ok("{"written":" + f.length() + "}");
+        } catch (Throwable t) { return err(String.valueOf(t.getMessage())); }
+    }
+
+    private String otaClear() {
+        try {
+            java.io.File dir = new java.io.File(ctx.getFilesDir(), "update");
+            java.io.File[] fs = dir.listFiles();
+            if (fs != null) for (java.io.File f : fs) f.delete();
+            return ok("{"cleared":true}");
+        } catch (Throwable t) { return err(String.valueOf(t.getMessage())); }
+    }
+
+    private String otaStatus() {
+        try {
+            java.io.File f = new java.io.File(ctx.getFilesDir(), "update/index.html");
+            return ok("{\"ota\":" + f.exists() + ",\"size\":" + f.length() + "}");
+        } catch (Throwable t) { return err(String.valueOf(t.getMessage())); }
     }
 }
