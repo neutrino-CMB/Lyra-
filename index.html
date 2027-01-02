@@ -961,7 +961,7 @@ input,textarea,select,.fi,.fa{
 <div class="sheet" id="agentSheet"><div class="grab"></div><div class="sh"><b id="agentTitle">智能体主页</b><button class="x" data-close>✕</button></div><div class="sb" id="agentBody"></div></div>
 <div id="toast"></div>
 <script>
-var LYRA_VER="v18.3";
+var LYRA_VER="v18.4";
 var GH_MIRRORS=["https://api.github.com","https://gh-proxy.com/https://api.github.com","https://ghfast.top/https://api.github.com"];
 var _ghIdx=0;
 async function ghFetch(path,opts){
@@ -3100,6 +3100,7 @@ function renderWolfHTML(){
   h+='<div class="rolecard"><span class="rlock">私密 · 仅你可见</span><div class="rn">'+(me.role==="wolf"?"🐺 狼人":me.role==="seer"?"🔮 预言家":me.role==="witch"?"🧪 女巫":me.role==="hunter"?"🎯 猎人":me.role==="guard"?"🛡 守卫":"👤 村民")+'</div><div class="rd">'+(me.role==="wolf"?"每晚和同伴一起选择袭击目标，白天伪装成好人。":me.role==="seer"?"每晚查验一人真实身份。":me.role==="witch"?"一瓶解药一瓶毒药，各只能用一次。":me.role==="hunter"?"你出局时可以开枪带走一人（只有一次）。":me.role==="guard"?"每晚暗中守护一人免受袭击，不能连续两晚守同一个。":"没有技能，用推理和投票找出狼人。")+(w.potion?(me.role==="witch"?"（解药 "+(w.potion.save?"1":"0")+" · 毒药 "+(w.potion.poison?"1":"0")+"）":""):"")+'</div></div>';
   h+='<div class="gwrap"><div class="gt">◈ 场上（'+w.players.filter(function(p){return p.alive;}).length+' 存活）</div><div class="pgrid">'+w.players.map(function(p){return '<span class="pchip'+(p.alive?"":" dead")+(p.role==="wolf"&&w.phase==="over"?" wolfk":"")+'">'+esc(p.name)+'</span>';}).join("")+'</div></div>';
   if(w.evt.length)h+='<div class="gflow">'+w.evt.slice(-14).map(function(e){return '<div class="wolfevt"><i>'+esc(e.t)+'</i><span>'+esc(e.text)+'</span></div>';}).join("")+'</div>';
+  h+='<div class="wolfops" style="margin-top:6px"><button id="wolfAbortBtn" style="border-color:rgba(255,120,140,.4);color:var(--dim);background:rgba(255,255,255,.03)">💥 强制结束本局</button></div>';
   if(w.wait){
     h+='<div class="gwrap"><div class="gt">◈ '+esc(w.wait)+'</div></div>';
   }else if(w.ui==="pickKill"||w.ui==="pickCheck"||w.ui==="pickVote"||w.ui==="pickGuard"||w.ui==="pickShoot"){
@@ -3133,6 +3134,7 @@ function bindGameUI(){
   B2.querySelectorAll("[data-wact]").forEach(function(b){b.onclick=function(){var a=b.dataset.wact;if(a==="poison"){var r2=$("#poisonRow");if(r2)r2.style.display=r2.style.display==="none"?"flex":"none";return;}wolfUserAct(a,b.dataset.wt);};});
   var wp=$("#wolfPostBtn");if(wp)wp.onclick=wolfPost;
   var wr=$("#wolfResetBtn");if(wr)wr.onclick=function(){G.wolf=null;G.wolfSel={};renderGame();};
+  var wa=$("#wolfAbortBtn");if(wa)wa.onclick=function(){G.wolf=null;G.wolfSel={};saveGame();renderGame();toast("✦ 本局已强制结束");};
 }
 /* ---- 剧本杀 ---- */
 async function storyNew(){
@@ -3382,9 +3384,10 @@ function wolfLastGo(){
 }
 async function wolfVoteStart(){
   var w=G.wolf;if(!w)return;
-  w.phase="vote";w.ui=null;w.wait="投票中…";
-  var votes={};
-  w.ui="pickVote";saveGame();renderGame();return;
+  w.phase="vote";
+  /* v18.4 修死锁：wait 字段会遮住投票按钮（渲染时 wait 优先），必须清空 */
+  if(!w.players[0].alive){w.wait="投票中…";w.ui=null;saveGame();renderGame();wolfVoteTally(null);return;}
+  w.wait=null;w.ui="pickVote";saveGame();renderGame();return;
 }
 async function wolfVoteTally(userVote){
   var w=G.wolf;if(!w)return;
@@ -3392,8 +3395,8 @@ async function wolfVoteTally(userVote){
   var votes={};
   if(userVote)votes[userVote]=(votes[userVote]||0)+1;
   var voters=wolfAlive().filter(function(p){return p.ref!=="user";});
-  for(var i=0;i<voters.length;i++){
-    var p=voters[i];
+  await Promise.all(voters.map(function(p){
+    return (async function(){
     try{
       var known=p.role==="seer"&&p.known.length?("你验过："+p.known.map(function(k){return k.name+"("+k.is+")";}).join("、")+"。"):"";
       var mates=p.role==="wolf"?("保护同伴，别投狼。"):"";
@@ -3402,7 +3405,8 @@ async function wolfVoteTally(userVote){
       w.evt.push({t:"D"+w.day,text:"🗳 "+p.name+" → "+(t2?t2.name:"弃票")});
       saveGame();renderGame();
     }catch(e){}
-  }
+    })();
+  }));
   var best=null,bn=0,tie=false;
   Object.keys(votes).forEach(function(k){if(votes[k]>bn){bn=votes[k];best=k;tie=false;}else if(votes[k]===bn)tie=true;});
   if(!best||tie||bn<=1){
