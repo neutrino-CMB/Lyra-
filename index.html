@@ -934,6 +934,7 @@ input,textarea,select,.fi,.fa{
 <div class="sheet" id="whisSheet"><div class="grab"></div><div class="sh"><b>工作台存档</b><button class="x" data-close>✕</button></div><div class="sb"><button class="btn bpri bblk" id="wNewBtn2">＋ 新的工作台</button><div id="whisList" style="margin-top:6px"></div></div></div>
 <div class="sheet" id="dosSheet"><div class="grab"></div><div class="sh"><b>关系档案</b><button class="x" data-close>✕</button></div><div class="sb"><textarea class="fa" id="dossierArea" style="min-height:180px" placeholder="他心目中的你，会随聊天自动生长…"></textarea><div style="font-size:10px;color:var(--faint);margin-top:8px;line-height:1.7">✦ 所有会话共享这份档案。可直接编辑。</div><div style="height:8px"></div><button class="btn bpri bblk" data-close>保存 ✦</button></div></div>
 <div class="sheet" id="bkSheet"><div class="grab"></div><div class="sh"><b>带走原件 · 备份与恢复</b><button class="x" data-close>✕</button></div><div class="sb">
+<div class="fg"><div class="fl">App 内自更新（不用卸载重装，数据全保留）</div><button class="btn bpri bblk" id="otaBtn">🚀 检查并安装最新版</button></div>
 <div class="fg"><div class="fl">第一步 · 在旧地址</div><button class="btn bpri bblk" id="bkDown">⬇ 下载完整备份（.json）</button><div style="font-size:10px;color:var(--faint);margin-top:8px;line-height:1.7">⚠ 备份含 Key，只存你自己的设备。</div></div>
 <div class="fg"><div class="fl">第二步 · 在新地址 <i>合并导入 · 不会动你现在的窗口和 Key</i></div><label class="btn bgh bblk" for="bkUp">⬆ 选择备份文件，合并导入</label><input type="file" id="bkUp" accept=".json,application/json" class="vfile"></div>
 <div style="height:6px"></div><button class="btn bgh bblk" data-close>先不弄了</button>
@@ -960,6 +961,20 @@ input,textarea,select,.fi,.fa{
 <div class="sheet" id="agentSheet"><div class="grab"></div><div class="sh"><b id="agentTitle">智能体主页</b><button class="x" data-close>✕</button></div><div class="sb" id="agentBody"></div></div>
 <div id="toast"></div>
 <script>
+var LYRA_VER="v18";
+var GH_MIRRORS=["https://api.github.com","https://gh-proxy.com/https://api.github.com","https://ghfast.top/https://api.github.com"];
+var _ghIdx=0;
+async function ghFetch(path,opts){
+for(var i=0;i<GH_MIRRORS.length;i++){
+var idx=(_ghIdx+i)%GH_MIRRORS.length;
+try{
+var r=await fetch(GH_MIRRORS[idx]+path,opts);
+if(r.status<500){_ghIdx=idx;return r;}
+}catch(e){}
+}
+throw new Error("GitHub 直连和镜像都连不上（网络受限）");
+}
+
 "use strict";
 /* ============================================================
    LYRA OS v7.0 · 星海社区版
@@ -1159,7 +1174,7 @@ function apBrOpen(){var u=document.getElementById("apUrl").value.trim();if(!u)re
 function apBrRead(){try{var r=_lyraDevCall("browser_read",{});var el=document.getElementById("apBrOut");if(el)el.textContent=String(r).slice(0,500);}catch(e){toast("读取失败");}}
 function apBrClose(){try{_lyraDevCall("browser_close",{});toast("已关闭");}catch(e){}}
 function apGhSave(){S.gh=S.gh||{};S.gh.user=document.getElementById("apGhU").value.trim();S.gh.token=document.getElementById("apGhT").value.trim();LS.s("gh",S.gh);toast("✦ GitHub 已保存");}
-function apGhTest(){apGhSave();var el=document.getElementById("apGhOut");if(el)el.textContent="测试中…";fetch("https://api.github.com/user/repos?per_page=5",{headers:{"Authorization":"token "+(S.gh&&S.gh.token||"")}}).then(function(r){return r.json();}).then(function(j){if(el)el.textContent=(j&&j.length)?("✓ 连上了："+j.map(function(x){return x.name;}).join("、")):("✕ "+JSON.stringify(j).slice(0,120));}).catch(function(e){if(el)el.textContent="✕ "+e.message;});}
+function apGhTest(){apGhSave();var el=document.getElementById("apGhOut");if(el)el.textContent="测试中…";ghFetch("/user/repos?per_page=5",{headers:{"Authorization":"token "+(S.gh&&S.gh.token||"")}}).then(function(r){return r.json();}).then(function(j){if(el)el.textContent=(j&&j.length)?("✓ 连上了："+j.map(function(x){return x.name;}).join("、")):("✕ "+JSON.stringify(j).slice(0,120));}).catch(function(e){if(el)el.textContent="✕ "+e.message;});}
 function apSocial(i){var u=AP_SOCIALS[i][1];if(LYRA_DEV_ON){_lyraDevCall("browser_open",{url:u});toast("✦ 已在浏览小窗打开 "+AP_SOCIALS[i][0]);}else{window.open(u,"_blank");}}
 function apPlugRender(){var el=document.getElementById("apPlugList");if(!el)return;var ps=S.plugins||[];el.innerHTML=ps.length?ps.map(function(p2,i2){return "<div class=aprow style=justify-content:space-between><span style=font-size:11.5px;color:var(--dim)>"+esc(p2.name)+"</span><button class=btn style=padding:3px 8px onclick=apPlugDel("+i2+")>删</button></div>";}).join(""):"（还没有插件）";}
 function apPlugNew(){var el=document.getElementById("apPlugList");if(!el)return;el.innerHTML="<div class=apg style=margin:6px 0><input class=fi id=apPN placeholder=插件名（英文，作工具名） style=margin-bottom:6px><input class=fi id=apPD placeholder=一句话说明（TA 靠它决定何时用） style=margin-bottom:6px><textarea class=fi id=apPJ rows=4 style=margin-bottom:6px placeholder=JS 函数体（参数 args，return 结果）>return JSON.stringify(args);</textarea><div class=aprow><button class=btn onclick=apPlugSave()>✓ 保存插件</button><button class=btn onclick=apPlugRender()>取消</button></div></div>";}
@@ -1222,9 +1237,9 @@ if(name==="kb_search"){return KB.search(String(a.query||""),Math.max(1,Math.min(
 if(name==="kb_add"){return KB.add(a.title||"",a.content||"");}
 if(name==="schedule_task"){var sec=Math.max(5,Math.min(86400,parseInt(a.delay||a.seconds||60,10)||60));return SCHED.add(sec,a.title||"提醒",a.body||"");}
 
-if(name==="gh_repos"){try{var r=await fetch("https://api.github.com/user/repos?per_page=20&sort=updated",{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j=await r.json();if(!j||!j.length)return "没有仓库或 token 无效："+JSON.stringify(j).slice(0,100);return j.map(function(x){return x.full_name+(x.fork?" (fork)":"")+" · "+(x.description||"").slice(0,30);}).join("\n");}catch(e){return "gh_repos 失败："+e.message;}}
-if(name==="gh_file"){try{var u2=String(a.path||"");var r2=await fetch("https://api.github.com/repos/"+u2,{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j2=await r2.json();if(j2.content)return atob(j2.content.replace(/\n/g,"")).slice(0,4000);return "读不到："+JSON.stringify(j2).slice(0,100);}catch(e){return "gh_file 失败："+e.message;}}
-if(name==="gh_commit"){try{var p3=String(a.path||"");if(!p3)return "参数缺失：owner/repo/contents/文件路径";var gt2={"Authorization":"token "+((S.gh&&S.gh.token)||""),"Content-Type":"application/json"};var old3=await (await fetch("https://api.github.com/repos/"+p3,{headers:gt2})).json();var body3={message:String(a.msg||"Lyra 提交"),content:btoa(unescape(encodeURIComponent(String(a.content||""))))};if(old3&&old3.sha)body3.sha=old3.sha;var r3=await fetch("https://api.github.com/repos/"+p3,{method:"PUT",headers:gt2,body:JSON.stringify(body3)});var j3=await r3.json();return j3.commit?("✦ 已提交："+j3.commit.html_url):("✗ "+JSON.stringify(j3).slice(0,150));}catch(e){return "gh_commit 失败："+e.message;}}
+if(name==="gh_repos"){try{var r=await ghFetch("/user/repos?per_page=20&sort=updated",{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j=await r.json();if(!j||!j.length)return "没有仓库或 token 无效："+JSON.stringify(j).slice(0,100);return j.map(function(x){return x.full_name+(x.fork?" (fork)":"")+" · "+(x.description||"").slice(0,30);}).join("\n");}catch(e){return "gh_repos 失败："+e.message;}}
+if(name==="gh_file"){try{var u2=String(a.path||"");var r2=await ghFetch("/repos/"+u2,{headers:{"Authorization":"token "+((S.gh&&S.gh.token)||"")}});var j2=await r2.json();if(j2.content)return atob(j2.content.replace(/\n/g,"")).slice(0,4000);return "读不到："+JSON.stringify(j2).slice(0,100);}catch(e){return "gh_file 失败："+e.message;}}
+if(name==="gh_commit"){try{var p3=String(a.path||"");if(!p3)return "参数缺失：owner/repo/contents/文件路径";var gt2={"Authorization":"token "+((S.gh&&S.gh.token)||""),"Content-Type":"application/json"};var old3=await (await ghFetch("/repos/"+p3,{headers:gt2})).json();var body3={message:String(a.msg||"Lyra 提交"),content:btoa(unescape(encodeURIComponent(String(a.content||""))))};if(old3&&old3.sha)body3.sha=old3.sha;var r3=await ghFetch("/repos/"+p3,{method:"PUT",headers:gt2,body:JSON.stringify(body3)});var j3=await r3.json();return j3.commit?("✦ 已提交："+j3.commit.html_url):("✗ "+JSON.stringify(j3).slice(0,150));}catch(e){return "gh_commit 失败："+e.message;}}
 if(name.indexOf("plugin_")===0){var pg=(S.plugins||[]).find(function(x){return ("plugin_"+x.name)===name;});if(!pg)return "没有这个插件";try{var fn=new Function("args","S",pg.js);return String(fn(a,S));}catch(e){return "插件出错："+e.message;}}
 if(name==="add_memory"){const t=(a.content||"").trim();if(!t)return"参数缺失";let kind=a.kind||"fact";if(!KINDS[kind])kind="fact";let tags=[];if(Array.isArray(a.tags))tags=a.tags;else if(typeof a.tags==="string")tags=a.tags.split(/[,,\s]+/).filter(Boolean);const cid=(activeChat&&activeChat.id)||"lyra";const arr=memsOf(cid);arr.unshift({id:"m"+Date.now(),text:t.slice(0,160),kind:kind,tags:tags.slice(0,6),t:Date.now()});S.memsBy[cid]=arr.slice(0,200);saveMemsBy(cid);toast("✦ 他记住了（"+KINDS[kind][1]+"）："+t.slice(0,14)+"…");if($("#p-memory").classList.contains("on"))memSkyRebuild();return"已记住（类型："+KINDS[kind][1]+(tags.length?"，标签："+tags.join(" "):"")+"）。";}if(name==="search_memory"){const hits=ragSearch(a.query||"",(activeChat&&activeChat.id)||"lyra");if(!hits.length)return"（记忆库中没有匹配）";return hits.map(h=>"["+h.src+" "+h.t+"] "+h.text).join("\n");}if(name==="fetch_url"){const url=(a.url||"").trim();if(!/^https?:\/\//i.test(url))return"URL要以http开头";const am=url.match(/arxiv\.org\/(abs|pdf)\/([^\s?#]+)/i);if(am){try{const id=am[2].replace(/\.pdf$/,"").replace(/v\d+$/,"");const ac0=new AbortController();const t0=setTimeout(()=>ac0.abort(),15000);const r0=await fetch("https://export.arxiv.org/api/query?id_list="+encodeURIComponent(id),{signal:ac0.signal});clearTimeout(t0);if(r0.ok){let x=await r0.text();const pick=tg=>{const m=x.match(new RegExp("<"+tg+"[^>]*>([\\s\\S]*?)</"+tg+">"));return m?m[1].replace(/<[^>]+>/g,"").trim():"";};const out="标题: "+pick("title")+"\n作者: "+(x.match(/<name>([\s\S]*?)<\/name>/g)||[]).map(s=>s.replace(/<\/?name>/g,"")).join(", ")+"\n摘要: "+pick("summary");if(out.length>60)return out.slice(0,6000);}}catch(e){}}const relays=[{p:"https://r.jina.ai/",enc:false},{p:"https://api.allorigins.win/raw?url=",enc:true},{p:"https://corsproxy.io/?url=",enc:true}];for(const rl of relays){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(rl.p+(rl.enc?encodeURIComponent(url):url),{signal:ac.signal});clearTimeout(tm);if(!r.ok)continue;let txt=await r.text();if(txt&&txt.length>200){if(txt.length>8000)txt=txt.slice(0,8000)+"\n…(截断)";return txt;}}catch(e){clearTimeout(tm);}}return"所有通道都超时。请告诉她：fetch的对外通道出不去，建议改用 web_search 完成任务并在开头注明（搜索通道）。";}if(name==="run_js"){try{const fn=new Function('"use strict";return (async()=>{'+a.code+"\n})()");const out=await Promise.race([fn(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("执行超时5秒")),5000))]);if(out===undefined)return"（执行完毕但无返回值）";return typeof out==="object"?JSON.stringify(out).slice(0,3000):String(out).slice(0,3000);}catch(e){return"执行出错："+e.message;}}if(name.indexOf("device_")===0)return await _lyraDev(name,a);return"未知工具";}
 /* ================= Zorv 式「设备能力域」 · LyraNative 桥 ================= */
@@ -1760,6 +1775,24 @@ function openSettings(focusId,focusTitle){openSub("setSheet");renderSettings();$
 function bindSlider(id,cb){const el=document.getElementById(id);if(!el||el._b)return;el._b=1;const upd=()=>{const min=+el.min||0,max=+el.max||1;el.style.setProperty("--fill",(((+el.value-min)/(max-min))*100)+"%");};el.addEventListener("input",()=>{upd();cb(+el.value);});upd();}
 function bindAvInput(id,cb,edge,q){const el=document.getElementById(id);if(!el||el._b)return;el._b=1;el.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{cb(await compressImage(f,edge,q));}catch(err){toast(err.message);}e.target.value="";});}
 async function testConn(p,btn){const old=btn.textContent;btn.textContent="测试中…";btn.style.pointerEvents="none";try{const r=await fetch(apiURL(p),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(p.key||"proxy")},body:JSON.stringify({model:p.model,messages:[{role:"user",content:"回复ok"}],max_tokens:16,stream:false})});const j=await r.json().catch(()=>({}));if(!r.ok||j.error){const em=(j.error&&j.error.message)||("HTTP "+r.status);let msg=em;if(!/模型|model/i.test(em)){try{msg=classifyErr(r.status,em,p).message;}catch(e2){msg=em;}}toast(/模型|model/i.test(em)?em+"，检查模型代号":msg);}else{toast("✦ 连接成功！");renderMine();}}catch(err){toast("✕ "+err.message);}btn.textContent=old;btn.style.pointerEvents="";}
+async function otaCheck(){
+if(!(window.LyraNative&&LyraNative.call))return "（不在 APK 里——网页版刷新即是最新）";
+try{
+var r=await fetch("https://neutrino-cmb.github.io/Lyra-/?t="+Date.now(),{cache:"no-store"});
+var html=await r.text();
+if(!html||html.indexOf("</html>")<0)return "下载的内容无效";
+var m=html.match(/LYRA_VER="([^"]+)"/);
+var remote=m?m[1]:"?";
+var cur=(typeof LYRA_VER!=="undefined")?LYRA_VER:"?";
+if(remote===cur)return "✦ 已是最新（"+cur+"），无需更新";
+var res=LyraNative.call("ota_write",JSON.stringify({html:html}));
+if(res&&res.indexOf("written")>=0){
+setTimeout(function(){location.reload();},1100);
+return "✦ 已下载新版 "+remote+"（当前 "+cur+"），正在自动重启…";
+}
+return "写入失败："+String(res).slice(0,80);
+}catch(e){return "检查更新失败："+e.message;}
+}
 function fullBackup(){const data={app:"Lyra OS",version:6.0,exportedAt:new Date().toISOString(),data:{}};let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf("lyra_")===0){data.data[k]=localStorage.getItem(k);n++;}}if(!n){toast("这里还没有任何数据");return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download="lyra-backup-"+dayKey(Date.now())+".json";a.click();toast("✦ 原件已交到你手上（"+n+" 项）");}
 function fullRestore(file){const rd=new FileReader();rd.onload=function(){try{const j=JSON.parse(rd.result);if(!j||!j.data||typeof j.data!=="object")throw new Error("不是 Lyra 的备份文件");const D=k=>{try{const v=j.data["lyra_"+k];return v==null?null:JSON.parse(v);}catch(e){return null;}};
 if(!confirm("合并导入：保留你现在所有的窗口、对话与 API 配置，只把备份里的内容加进来。\n（旧备份的对话 / 记忆 / 时间线 / 好感度会自动转换格式）\n确定导入吗？"))return;
@@ -1836,6 +1869,7 @@ $("#exportBtn").onclick=exportChat;
 $("#wipeBtn").onclick=()=>{if(confirm("确定清空全部数据？无法撤销。")&&confirm("真的确定？")){localStorage.clear();location.reload();}};
 $("#bkBtn").onclick=()=>openSub("bkSheet");
 $("#bkDown").onclick=fullBackup;
+$("#otaBtn").onclick=async function(){toast("检查更新中…");var m2=await otaCheck();toast(m2);};
 $("#bkUp").addEventListener("change",e=>{const f=e.target.files[0];if(f)fullRestore(f);e.target.value="";});
 $("#replayBtn").onclick=()=>{LS.s("booted",false);toast("✦ 演示模式：重载后重播");setTimeout(()=>location.reload(),900);};
 $("#dNewBtn").onclick=openDiary;
@@ -2375,6 +2409,7 @@ doTool=async function(name,args){
     renderFavChip();favPulse();
     return "已写入私有日志。当前 "+target.favor.v+"。";
   }
+  if(name==="update_app"){return await otaCheck();}
   if(name==="plugin_console"){
     return _lyraPluginTool("plugin_list",{});
   }
@@ -2396,7 +2431,7 @@ buildBody=function(p,messages,o){
     var hasU=false;try{for(var uq=0;uq<tools.length;uq++){if(tools[uq]&&tools[uq].function&&tools[uq].function.name==="update_profile")hasU=true;}
     if(!hasU){tools.push(UPD);}}catch(e){}
     try{tools.push({type:"function",function:{name:"gh_repos",description:"列出她的 GitHub 仓库",parameters:{type:"object",properties:{}}}});tools.push({type:"function",function:{name:"gh_file",description:"读 GitHub 仓库文件（path 写 owner/repo/contents/路径）",parameters:{type:"object",properties:{path:{type:"string"}},required:["path"]}}});tools.push({type:"function",function:{name:"gh_commit",description:"提交文件到她的仓库（path: owner/repo/contents/路径, msg, content）——重大改动前先告诉她",parameters:{type:"object",properties:{path:{type:"string"},msg:{type:"string"},content:{type:"string"}},required:["path","content"]}}});}catch(e){}
-try{(S.plugins||[]).forEach(function(pg){tools.push({type:"function",function:{name:"plugin_"+pg.name,description:pg.desc||pg.name,parameters:{type:"object",properties:{}}}});});}catch(e){}try{var _ds=_lyraDevSchemas();for(var _di=0;_di<_ds.length;_di++){var _dn=_ds[_di].function.name,_dh=false;for(var _dj=0;_dj<tools.length;_dj++){if(tools[_dj]&&tools[_dj].function&&tools[_dj].function.name===_dn)_dh=true;}if(!_dh)tools.push(_ds[_di]);}}catch(e){}
+try{(S.plugins||[]).forEach(function(pg){tools.push({type:"function",function:{name:"plugin_"+pg.name,description:pg.desc||pg.name,parameters:{type:"object",properties:{}}}});});}catch(e){}tools.push({type:"function",function:{name:"update_app",description:"检查并安装 LyraOS 最新版（App 内自更新：无需卸载重装 APK，记忆/设置全保留，装完自动重启）。用户新版本发布后可用它。",parameters:{type:"object",properties:{}}}});try{var _ds=_lyraDevSchemas();for(var _di=0;_di<_ds.length;_di++){var _dn=_ds[_di].function.name,_dh=false;for(var _dj=0;_dj<tools.length;_dj++){if(tools[_dj]&&tools[_dj].function&&tools[_dj].function.name===_dn)_dh=true;}if(!_dh)tools.push(_ds[_di]);}}catch(e){}
     try{var _ps=_lyraPluginSchemas();for(var _pi=0;_pi<_ps.length;_pi++){var _pn=_ps[_pi].function.name,_ph=false;for(var _pj=0;_pj<tools.length;_pj++){if(tools[_pj]&&tools[_pj].function&&tools[_pj].function.name===_pn)_ph=true;}if(!_ph)tools.push(_ps[_pi]);}
       var _ptools=Object.keys(_lyraPluginRegistry().aiTool);
       for(var _pk=0;_pk<_ptools.length;_pk++){var _pt=_ptools[_pk],_pex=false;
